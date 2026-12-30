@@ -145,6 +145,19 @@
 
         <div class="version-block">
             <div class="version-header">
+                <span class="version-tag">Version 1.9.1</span>
+                <span class="version-date">30. Dezember 2026</span>
+            </div>
+
+            <span class="change-category cat-fixed">Behoben</span>
+            <ul>
+                <li><strong>Kritischer Startfehler behoben:</strong> In <code>v1.9.0</code> führte ein Initialisierungsfehler (<code>ReferenceError</code> / Temporal Dead Zone) beim ersten <code>render()</code>-Aufruf dazu, dass die weitere Skript-Initialisierung abbrach. Dadurch ließen sich die Seitenleiste nicht mehr öffnen, Theme-Einstellungen wurden nicht übernommen und die Cloud-Sitzung/Einträge wurden nicht geladen. Die Initialisierung der Kachel-Reihenfolge und der einklappbaren Einnahmen erfolgt nun vor dem ersten <code>render()</code>-Aufruf.</li>
+                <li><strong>PWA Service Worker:</strong> Cache auf <code>ausgabenrechner-v1.9.1</code> aktualisiert.</li>
+            </ul>
+        </div>
+
+        <div class="version-block">
+            <div class="version-header">
                 <span class="version-tag">Version 1.9.0</span>
                 <span class="version-date">30. Dezember 2026</span>
             </div>
