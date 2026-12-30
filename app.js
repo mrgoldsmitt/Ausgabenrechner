@@ -250,6 +250,61 @@ function addCategoryXML(name) {
     catsNode.appendChild(newCatNode);
 }
 
+function renameCategoryXML(oldName, newName) {
+    const catNodes = stateDoc.querySelectorAll('categories > category');
+    catNodes.forEach(node => {
+        if (node.textContent === oldName) {
+            node.textContent = newName;
+        }
+    });
+
+    let updatedExpenses = 0;
+    const expCatNodes = stateDoc.querySelectorAll('expenses > expense > category');
+    expCatNodes.forEach(node => {
+        if (node.textContent === oldName) {
+            node.textContent = newName;
+            updatedExpenses++;
+        }
+    });
+
+    if (typeof collapsedCategories !== 'undefined' && collapsedCategories.has(oldName)) {
+        collapsedCategories.delete(oldName);
+        collapsedCategories.add(newName);
+    }
+
+    if (dom.expenseCategorySelect && dom.expenseCategorySelect.value === oldName) {
+        dom.expenseCategorySelect.value = newName;
+    }
+
+    return updatedExpenses;
+}
+
+function removeCategoryXML(name, reassignTo = null) {
+    const catNodes = stateDoc.querySelectorAll('categories > category');
+    catNodes.forEach(node => {
+        if (node.textContent === name) {
+            node.remove();
+        }
+    });
+
+    let reassignedExpenses = 0;
+    if (reassignTo) {
+        const expCatNodes = stateDoc.querySelectorAll('expenses > expense > category');
+        expCatNodes.forEach(node => {
+            if (node.textContent === name) {
+                node.textContent = reassignTo;
+                reassignedExpenses++;
+            }
+        });
+    }
+
+    if (typeof collapsedCategories !== 'undefined') {
+        collapsedCategories.delete(name);
+    }
+
+    return reassignedExpenses;
+}
+
 function getExpenses() {
     const nodes = stateDoc.querySelectorAll('expenses > expense');
     return Array.from(nodes).map(node => ({
@@ -511,14 +566,173 @@ function render() {
         });
     }
     
-    // Render Categories Tags
-    dom.categoryListContainer.innerHTML = '';
-    categories.forEach(cat => {
-        const span = document.createElement('span');
-        span.className = 'tag';
-        span.textContent = cat;
-        dom.categoryListContainer.appendChild(span);
+    // Render Category Management List (with inline rename & delete)
+    const usageCounts = {};
+    expenses.forEach(exp => {
+        usageCounts[exp.category] = (usageCounts[exp.category] || 0) + 1;
     });
+
+    dom.categoryListContainer.className = 'category-manage-list';
+    dom.categoryListContainer.innerHTML = '';
+
+    if (categories.length === 0) {
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'empty-msg';
+        emptyEl.textContent = 'Noch keine Kategorien angelegt.';
+        dom.categoryListContainer.appendChild(emptyEl);
+    } else {
+        categories.forEach(cat => {
+            const count = usageCounts[cat] || 0;
+            const item = document.createElement('div');
+            item.className = 'category-manage-item';
+
+            if (editingCategoryName === cat) {
+                const form = document.createElement('form');
+                form.className = 'category-edit-form';
+                form.setAttribute('data-old-name', cat);
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'category-edit-input';
+                input.value = cat;
+                input.required = true;
+                input.autocomplete = 'off';
+                input.setAttribute('aria-label', 'Neuer Kategoriename');
+
+                const actions = document.createElement('div');
+                actions.className = 'category-inline-actions';
+
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn-secondary btn-sm category-edit-cancel';
+                cancelBtn.textContent = 'Abbrechen';
+
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'submit';
+                saveBtn.className = 'btn-primary btn-sm';
+                saveBtn.textContent = 'Speichern';
+
+                actions.appendChild(cancelBtn);
+                actions.appendChild(saveBtn);
+                form.appendChild(input);
+                form.appendChild(actions);
+                item.appendChild(form);
+            } else {
+                const row = document.createElement('div');
+                row.className = 'category-manage-row';
+
+                const info = document.createElement('div');
+                info.className = 'category-manage-info';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'category-manage-name';
+                nameEl.textContent = cat;
+
+                const countEl = document.createElement('span');
+                countEl.className = 'category-manage-count';
+                countEl.textContent = count === 0 ? 'Unbenutzt' : (count === 1 ? '1 Ausgabe' : `${count} Ausgaben`);
+
+                info.appendChild(nameEl);
+                info.appendChild(countEl);
+
+                const actions = document.createElement('div');
+                actions.className = 'category-manage-actions';
+
+                const editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'category-action-btn category-edit-btn';
+                editBtn.setAttribute('data-category', cat);
+                editBtn.title = 'Kategorie umbenennen';
+                editBtn.setAttribute('aria-label', `Kategorie ${cat} umbenennen`);
+                editBtn.innerHTML = '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>';
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'category-action-btn category-delete-btn';
+                deleteBtn.setAttribute('data-category', cat);
+                deleteBtn.title = 'Kategorie löschen';
+                deleteBtn.setAttribute('aria-label', `Kategorie ${cat} löschen`);
+                deleteBtn.innerHTML = '<svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+                row.appendChild(info);
+                row.appendChild(actions);
+                item.appendChild(row);
+
+                if (deletingCategoryName === cat && count > 0) {
+                    const confirmBox = document.createElement('div');
+                    confirmBox.className = 'category-delete-confirm';
+
+                    const msg = document.createElement('div');
+                    const otherCats = categories.filter(c => c !== cat);
+
+                    if (otherCats.length > 0) {
+                        msg.textContent = `Diese Kategorie wird von ${count === 1 ? '1 Ausgabe' : `${count} Ausgaben`} genutzt. Wohin sollen die Ausgaben verschoben werden?`;
+                        confirmBox.appendChild(msg);
+
+                        const select = document.createElement('select');
+                        select.className = 'category-reassign-select';
+                        select.setAttribute('aria-label', 'Zielkategorie wählen');
+                        otherCats.forEach(other => {
+                            const opt = document.createElement('option');
+                            opt.value = other;
+                            opt.textContent = other;
+                            select.appendChild(opt);
+                        });
+                        confirmBox.appendChild(select);
+
+                        const btnRow = document.createElement('div');
+                        btnRow.className = 'category-inline-actions';
+
+                        const cancelDelBtn = document.createElement('button');
+                        cancelDelBtn.type = 'button';
+                        cancelDelBtn.className = 'btn-secondary btn-sm category-delete-cancel';
+                        cancelDelBtn.textContent = 'Abbrechen';
+
+                        const confirmDelBtn = document.createElement('button');
+                        confirmDelBtn.type = 'button';
+                        confirmDelBtn.className = 'btn-primary btn-sm category-delete-confirm-btn';
+                        confirmDelBtn.setAttribute('data-category', cat);
+                        confirmDelBtn.textContent = 'Verschieben & löschen';
+
+                        btnRow.appendChild(cancelDelBtn);
+                        btnRow.appendChild(confirmDelBtn);
+                        confirmBox.appendChild(btnRow);
+                    } else {
+                        msg.textContent = `Diese Kategorie wird von ${count === 1 ? '1 Ausgabe' : `${count} Ausgaben`} genutzt und ist die einzige Kategorie. Bitte lege zuerst eine weitere Kategorie an oder benenne sie um.`;
+                        confirmBox.appendChild(msg);
+
+                        const btnRow = document.createElement('div');
+                        btnRow.className = 'category-inline-actions';
+
+                        const cancelDelBtn = document.createElement('button');
+                        cancelDelBtn.type = 'button';
+                        cancelDelBtn.className = 'btn-secondary btn-sm category-delete-cancel';
+                        cancelDelBtn.textContent = 'Schließen';
+
+                        btnRow.appendChild(cancelDelBtn);
+                        confirmBox.appendChild(btnRow);
+                    }
+
+                    item.appendChild(confirmBox);
+                }
+            }
+
+            dom.categoryListContainer.appendChild(item);
+        });
+    }
+
+    // Auto-focus active category edit input
+    if (editingCategoryName !== null) {
+        const editInput = dom.categoryListContainer.querySelector('.category-edit-input');
+        if (editInput) {
+            requestAnimationFrame(() => {
+                editInput.focus();
+                editInput.select();
+            });
+        }
+    }
     
     // Render Category Select Dropdown
     // Preserve current selection if possible
@@ -1018,17 +1232,128 @@ dom.incomesList.addEventListener('keydown', (e) => {
     }
 });
 
+// --- Category Edit & Delete State ---
+let editingCategoryName = null;
+let deletingCategoryName = null;
+
+// Reset category edit/delete state when modal closes
+if (dom.categoriesModal) {
+    dom.categoriesModal.addEventListener('close', () => {
+        editingCategoryName = null;
+        deletingCategoryName = null;
+        render();
+    });
+}
+
 // Add Category
 dom.categoryForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const catName = dom.newCategoryName.value.trim();
-    if (catName && !getCategories().includes(catName)) {
+    const exists = getCategories().some(c => c.toLowerCase() === catName.toLowerCase());
+    if (catName && !exists) {
         addCategoryXML(catName);
         dom.newCategoryName.value = '';
         render();
         if (typeof showToast === 'function') showToast(`Kategorie „${catName}“ hinzugefügt`);
-    } else if (getCategories().includes(catName)) {
+    } else if (exists) {
         alert("Diese Kategorie existiert bereits.");
+    }
+});
+
+// Category Management: Edit, Rename, Delete & Reassign
+dom.categoryListContainer.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('.category-edit-btn');
+    if (editBtn) {
+        editingCategoryName = editBtn.getAttribute('data-category');
+        deletingCategoryName = null;
+        render();
+        return;
+    }
+
+    if (e.target.closest('.category-edit-cancel')) {
+        editingCategoryName = null;
+        render();
+        return;
+    }
+
+    const deleteBtn = e.target.closest('.category-delete-btn');
+    if (deleteBtn) {
+        const cat = deleteBtn.getAttribute('data-category');
+        const usageCount = getExpenses().filter(exp => exp.category === cat).length;
+        if (usageCount === 0) {
+            removeCategoryXML(cat);
+            if (editingCategoryName === cat) editingCategoryName = null;
+            deletingCategoryName = null;
+            render();
+            if (typeof showToast === 'function') showToast(`Kategorie „${cat}“ gelöscht`);
+        } else {
+            deletingCategoryName = cat;
+            editingCategoryName = null;
+            render();
+        }
+        return;
+    }
+
+    if (e.target.closest('.category-delete-cancel')) {
+        deletingCategoryName = null;
+        render();
+        return;
+    }
+
+    const confirmDelBtn = e.target.closest('.category-delete-confirm-btn');
+    if (confirmDelBtn) {
+        const cat = confirmDelBtn.getAttribute('data-category');
+        const item = confirmDelBtn.closest('.category-manage-item');
+        const select = item ? item.querySelector('.category-reassign-select') : null;
+        const targetCat = select ? select.value : null;
+        if (targetCat) {
+            const moved = removeCategoryXML(cat, targetCat);
+            deletingCategoryName = null;
+            render();
+            if (typeof showToast === 'function') {
+                showToast(`„${cat}“ gelöscht (${moved === 1 ? '1 Ausgabe' : `${moved} Ausgaben`} → „${targetCat}“)`);
+            }
+        }
+    }
+});
+
+dom.categoryListContainer.addEventListener('submit', (e) => {
+    const form = e.target.closest('.category-edit-form');
+    if (!form) return;
+    e.preventDefault();
+
+    const oldName = form.getAttribute('data-old-name');
+    const input = form.querySelector('.category-edit-input');
+    const newName = input ? input.value.trim() : '';
+
+    if (!newName) return;
+
+    if (newName === oldName) {
+        editingCategoryName = null;
+        render();
+        return;
+    }
+
+    const duplicate = getCategories().some(c => c !== oldName && c.toLowerCase() === newName.toLowerCase());
+    if (duplicate) {
+        alert("Diese Kategorie existiert bereits.");
+        return;
+    }
+
+    const updatedCount = renameCategoryXML(oldName, newName);
+    editingCategoryName = null;
+    render();
+    if (typeof showToast === 'function') {
+        const suffix = updatedCount > 0 ? ` (${updatedCount === 1 ? '1 Ausgabe' : `${updatedCount} Ausgaben`} aktualisiert)` : '';
+        showToast(`„${oldName}“ → „${newName}“${suffix}`);
+    }
+});
+
+dom.categoryListContainer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && editingCategoryName !== null) {
+        e.stopPropagation();
+        editingCategoryName = null;
+        render();
     }
 });
 
