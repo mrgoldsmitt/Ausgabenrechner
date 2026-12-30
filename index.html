@@ -21,8 +21,31 @@
     <meta name="apple-mobile-web-app-title" content="Ausgabenrechner">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#ff8c00">
-    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#0f172a">
+    <script>
+        (function () {
+            var metaColors = {
+                orange: '#ff8c00',
+                light: '#ffffff',
+                dark: '#00255e',
+                gray: '#f0f0f0',
+                'dark-gray': '#333333',
+                webuntis: '#f8fafc',
+                'mrgoldsmitt-light': '#f8f9fa',
+                'mrgoldsmitt-dark': '#000000'
+            };
+            var t = 'orange';
+            try {
+                var saved = localStorage.getItem('ausgabenrechner_theme');
+                if (saved && Object.prototype.hasOwnProperty.call(metaColors, saved)) t = saved;
+            } catch (e) {}
+            document.documentElement.setAttribute('data-theme', t);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', metaColors[t] || '#ff8c00');
+        })();
+    </script>
+    <link rel="stylesheet" href="style.css?v=1.6.0">
+    <link rel="stylesheet" href="themes.css?v=1.6.0">
 </head>
 <body>
     <div class="app-container" id="exportContainer">
@@ -80,11 +103,51 @@
                         </div>
                     </div>
                 </div>
+                <!-- Sektion: Design / Theme -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-section-title"><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Design &amp; Theme</h3>
+                    <div class="sidebar-card">
+                        <div class="theme-grid" id="themeGrid" role="group" aria-label="Farbschema wählen">
+                            <button type="button" class="theme-option-btn" data-theme-choice="orange" title="Standard Orange">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #fff7f0 50%, #ff8c00 50%);"></span>
+                                <span class="theme-option-label">Orange</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="light" title="Lerntoolbox: Hell (FLB)">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #ffffff 50%, #0086cb 50%);"></span>
+                                <span class="theme-option-label">Hell (FLB)</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="dark" title="Lerntoolbox: Dunkel (FLB)">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #00255e 50%, #0086cb 50%);"></span>
+                                <span class="theme-option-label">Dunkel (FLB)</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="gray" title="Lerntoolbox: Graustufen">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #f0f0f0 50%, #474747 50%);"></span>
+                                <span class="theme-option-label">Graustufen</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="dark-gray" title="Lerntoolbox: Dunkelgrau">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #333333 50%, #0086cb 50%);"></span>
+                                <span class="theme-option-label">Dunkelgrau</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="webuntis" title="Lerntoolbox: WebUntis-Stil">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #f8fafc 50%, #00255e 50%);"></span>
+                                <span class="theme-option-label">WebUntis</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="mrgoldsmitt-light" title="Lerntoolbox: MrGoldsmitt Hell">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #f8f9fa 50%, #d35400 50%);"></span>
+                                <span class="theme-option-label">MG Hell</span>
+                            </button>
+                            <button type="button" class="theme-option-btn" data-theme-choice="mrgoldsmitt-dark" title="Lerntoolbox: MrGoldsmitt Dunkel">
+                                <span class="theme-swatch" style="background: linear-gradient(135deg, #000000 50%, #f08030 50%);"></span>
+                                <span class="theme-option-label">MG Dunkel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
                 <!-- Sektion: Links -->
                 <div class="sidebar-section sidebar-bottom-links">
                     <a href="changelog.html" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Changelog</span>
-                        <span class="version-tag">v1.5.1</span>
+                        <span class="version-tag">v1.6.0</span>
                     </a>
                     <a href="impressum.html" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Impressum & Datenschutz</span>
@@ -239,7 +302,7 @@
 
             <footer class="app-footer">
                 <a href="changelog.html" class="footer-link">Changelog</a>
-                <span class="footer-version">v1.5.1</span>
+                <span class="footer-version">v1.6.0</span>
                 <a href="impressum.html" class="footer-link">© 2026 Ausgabenrechner</a>
             </footer>
         </main>
@@ -397,7 +460,7 @@
     <!-- Toast Notification -->
     <div id="appToast" class="app-toast"></div>
 
-    <script src="crypto-sync.js"></script>
-    <script src="app.js"></script>
+    <script src="crypto-sync.js?v=1.6.0"></script>
+    <script src="app.js?v=1.6.0"></script>
 </body>
 </html>

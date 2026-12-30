@@ -40,17 +40,38 @@ label svg.svg-icon {
 }
 
 :root {
-    /* Color Palette - Orange focused */
+    /* Color Palette - Orange focused (Standard) */
     --color-bg: #ffffff;
     --color-surface: #fff7f0; /* Very light orange for cards */
+    --color-surface-elevated: #fffaf5; /* Nested cards / sidebar cards */
+    --color-card-bg: #ffffff; /* Modals, sidebar, popovers, inputs */
+    --color-dashboard-grad: #fff0e0;
     --color-primary: #ff8c00; /* Dark orange CTA */
     --color-primary-hover: #e07b00;
+    --color-primary-contrast: #ffffff;
+    --color-primary-tint: rgba(255, 140, 0, 0.12);
+    --color-focus-ring: rgba(255, 140, 0, 0.2);
     --color-secondary: #ffb347; /* Lighter orange for secondary actions */
     --color-secondary-hover: #ffa01a;
+    --color-secondary-contrast: #ffffff;
     --color-border: #ffd1a3;
     --color-text-main: #4a2500; /* Very dark orange/brown for main text */
     --color-text-muted: #8c5926;
     --color-danger: #ff4d4d;
+    --color-danger-bg: #fff0f0;
+    --color-danger-border: #ffd2d2;
+    --color-success-bg: #eaf8ee;
+    --color-success-border: #b7e4c7;
+    --color-success-text: #1b7340;
+    --color-backdrop: rgba(30, 15, 0, 0.45);
+    --color-toast-bg: #331a00;
+    --color-toast-text: #ffffff;
+    --color-editing-bg: #fffaf0;
+    --color-chart-border: #ffffff;
+    --color-chart-text: #4a2500;
+    --color-chart-grid: rgba(74, 37, 0, 0.1);
+    --color-income-bar: #ffb347;
+    --color-expense-bar: #ff4d4d;
     
     /* Chart Colors (Harmonious orange spectrum) */
     --chart-c1: #ff5e00;
@@ -70,6 +91,7 @@ label svg.svg-icon {
     --spacing-xl: 2rem;
     --border-radius: 12px;
     --shadow-soft: 0 4px 12px rgba(255, 140, 0, 0.08);
+    --shadow-popover: 0 8px 24px rgba(255, 140, 0, 0.16);
 }
 
 * {
@@ -169,7 +191,7 @@ h1 {
     border-color: var(--color-primary);
     border-style: solid;
     outline: none;
-    box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.2);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .app-container {
@@ -194,7 +216,7 @@ h1 {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-lg);
-    background: linear-gradient(135deg, var(--color-surface) 0%, #fff0e0 100%);
+    background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-dashboard-grad) 100%);
     border-left: 5px solid var(--color-primary);
 }
 
@@ -276,7 +298,7 @@ input, select {
 
 input:focus, select:focus {
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.2);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 /* Buttons */
@@ -299,7 +321,7 @@ button:active, .file-upload-label:active {
 
 .btn-primary {
     background-color: var(--color-primary);
-    color: white;
+    color: var(--color-primary-contrast);
 }
 
 .btn-primary:hover {
@@ -308,7 +330,7 @@ button:active, .file-upload-label:active {
 
 .btn-secondary {
     background-color: var(--color-secondary);
-    color: #fff;
+    color: var(--color-secondary-contrast);
 }
 
 .btn-secondary:hover {
@@ -323,7 +345,7 @@ button:active, .file-upload-label:active {
 }
 
 .btn-danger:hover {
-    background-color: #ffeeee;
+    background-color: var(--color-danger-bg);
 }
 
 /* Category Tags */
@@ -336,7 +358,7 @@ button:active, .file-upload-label:active {
 
 .tag {
     background-color: var(--color-secondary);
-    color: white;
+    color: var(--color-secondary-contrast);
     padding: 0.3rem 0.8rem;
     border-radius: 20px;
     font-size: 0.85rem;
@@ -404,14 +426,14 @@ button:active, .file-upload-label:active {
 
 .expense-item.is-editing {
     border-color: var(--color-primary);
-    background-color: #fffaf0;
-    box-shadow: 0 4px 16px rgba(255, 140, 0, 0.12);
+    background-color: var(--color-editing-bg);
+    box-shadow: var(--shadow-soft);
 }
 
 .expense-actions .income-edit.active,
 .expense-actions .expense-edit.active {
     background-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-primary-contrast);
 }
 
 .expense-amount[title] {
@@ -423,17 +445,17 @@ button:active, .file-upload-label:active {
 
 .expense-amount[title]:hover {
     color: var(--color-primary-hover);
-    background-color: rgba(255, 140, 0, 0.08);
+    background-color: var(--color-primary-tint);
 }
 
 .inline-edit-popover {
     width: 100%;
     margin-top: 0.75rem;
     padding: 1rem 1.1rem;
-    background-color: #ffffff;
+    background-color: var(--color-card-bg);
     border: 1.5px solid var(--color-primary);
     border-radius: var(--border-radius);
-    box-shadow: 0 8px 24px rgba(255, 140, 0, 0.16);
+    box-shadow: var(--shadow-popover);
     position: relative;
     animation: popoverFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     box-sizing: border-box;
@@ -457,7 +479,7 @@ button:active, .file-upload-label:active {
     right: 57px;
     border-left: 7px solid transparent;
     border-right: 7px solid transparent;
-    border-bottom: 7px solid #ffffff;
+    border-bottom: 7px solid var(--color-card-bg);
 }
 
 @keyframes popoverFadeIn {
@@ -485,7 +507,7 @@ button:active, .file-upload-label:active {
     font-size: 0.8rem;
     font-weight: 700;
     color: var(--color-primary);
-    background: rgba(255, 140, 0, 0.12);
+    background: var(--color-primary-tint);
     padding: 0.25rem 0.6rem;
     border-radius: 6px;
     text-transform: uppercase;
@@ -537,8 +559,8 @@ button:active, .file-upload-label:active {
 
 .inline-edit-input:focus {
     border-color: var(--color-primary) !important;
-    box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.2) !important;
-    background-color: #ffffff !important;
+    box-shadow: 0 0 0 3px var(--color-focus-ring) !important;
+    background-color: var(--color-card-bg) !important;
     outline: none !important;
 }
 
@@ -559,7 +581,7 @@ button:active, .file-upload-label:active {
     border-radius: 8px;
     cursor: pointer;
     background-color: var(--color-primary);
-    color: #ffffff;
+    color: var(--color-primary-contrast);
     border: none;
     transition: background-color 0.2s, transform 0.1s;
 }
@@ -695,7 +717,7 @@ button:active, .file-upload-label:active {
 }
 
 .burger-menu-btn {
-    background: #ffffff;
+    background: var(--color-card-bg);
     border: 1px solid var(--color-border);
     border-radius: 10px;
     width: 44px;
@@ -739,7 +761,7 @@ button:active, .file-upload-label:active {
     height: 8px;
     background-color: #28a745;
     border-radius: 50%;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--color-card-bg);
 }
 
 .header-titles {
@@ -757,7 +779,7 @@ button:active, .file-upload-label:active {
 }
 
 .header-account-btn {
-    background: #ffffff;
+    background: var(--color-card-bg);
     border: 1px solid var(--color-border);
     border-radius: 20px;
     padding: 0.45rem 0.85rem;
@@ -801,18 +823,27 @@ button:active, .file-upload-label:active {
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    background-color: rgba(30, 15, 0, 0.45);
+    background-color: var(--color-backdrop);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     z-index: 9990;
     opacity: 0;
     visibility: hidden;
-    transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s;
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
+    will-change: opacity;
 }
 
 .sidebar-backdrop.active {
     opacity: 1;
     visibility: visible;
+}
+
+.sidebar-backdrop.is-dragging {
+    transition: none !important;
+}
+
+.sidebar-backdrop.is-snapping {
+    transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s !important;
 }
 
 .app-sidebar {
@@ -824,18 +855,28 @@ button:active, .file-upload-label:active {
     max-width: 85vw;
     height: 100vh;
     height: 100dvh;
-    background-color: #ffffff;
-    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.18);
+    background-color: var(--color-card-bg);
+    box-shadow: 4px 0 28px rgba(0, 0, 0, 0.22);
     z-index: 9995;
     transform: translateX(-100%);
-    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    will-change: transform;
+    touch-action: pan-y;
 }
 
 .app-sidebar.open {
     transform: translateX(0);
+}
+
+.app-sidebar.is-dragging {
+    transition: none !important;
+}
+
+.app-sidebar.is-snapping {
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .sidebar-header {
@@ -907,7 +948,7 @@ button:active, .file-upload-label:active {
 }
 
 .sidebar-card {
-    background-color: #fffaf5;
+    background-color: var(--color-surface-elevated);
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius);
     padding: 1rem;
@@ -941,7 +982,7 @@ button:active, .file-upload-label:active {
     height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
-    color: #ffffff;
+    color: var(--color-primary-contrast);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -976,7 +1017,7 @@ button:active, .file-upload-label:active {
     font-weight: 600;
     cursor: pointer;
     border: 1px solid var(--color-border);
-    background-color: #ffffff;
+    background-color: var(--color-card-bg);
     color: var(--color-text-main);
     transition: all 0.2s ease;
 }
@@ -1148,7 +1189,7 @@ button:active, .file-upload-label:active {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background-color: #fff9f2;
+    background-color: var(--color-surface-elevated);
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius);
     padding: 0.65rem 1.25rem;
@@ -1184,7 +1225,7 @@ button:active, .file-upload-label:active {
     font-size: 0.95rem;
     font-weight: 600;
     color: var(--color-text-main);
-    background-color: #ffffff;
+    background-color: var(--color-card-bg);
     flex: 1;
     max-width: 320px;
     cursor: pointer;
@@ -1194,7 +1235,7 @@ button:active, .file-upload-label:active {
 .scenario-select:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.15);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .scenario-actions {
@@ -1257,9 +1298,9 @@ button:active, .file-upload-label:active {
     gap: 0.3rem;
     font-size: 0.75rem;
     font-weight: 600;
-    background-color: #eaf8ee;
-    color: #1b7340;
-    border: 1px solid #b7e4c7;
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+    border: 1px solid var(--color-success-border);
     padding: 0.2rem 0.6rem;
     border-radius: 20px;
 }
@@ -1307,7 +1348,7 @@ button:active, .file-upload-label:active {
     width: 100%;
     height: 100vh;
     height: 100dvh;
-    background-color: rgba(30, 15, 0, 0.45);
+    background-color: var(--color-backdrop);
     -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     display: none;
@@ -1326,7 +1367,7 @@ button:active, .file-upload-label:active {
 }
 
 .modal-card {
-    background-color: #ffffff;
+    background-color: var(--color-card-bg);
     border-radius: var(--border-radius);
     border: 1px solid var(--color-border);
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
@@ -1436,7 +1477,7 @@ button:active, .file-upload-label:active {
 .auth-form input:focus {
     outline: none;
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px rgba(255, 140, 0, 0.15);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
 }
 
 .crypto-notice {
@@ -1451,8 +1492,8 @@ button:active, .file-upload-label:active {
 
 .auth-error-msg {
     display: none;
-    background-color: #fff0f0;
-    border: 1px solid #ffd2d2;
+    background-color: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-border);
     color: var(--color-danger);
     padding: 0.7rem 1rem;
     border-radius: 8px;
@@ -1462,9 +1503,9 @@ button:active, .file-upload-label:active {
 
 .auth-success-msg {
     display: none;
-    background-color: #eaf8ee;
-    border: 1px solid #b7e4c7;
-    color: #1b7340;
+    background-color: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success-text);
     padding: 0.7rem 1rem;
     border-radius: 8px;
     font-size: 0.85rem;
@@ -1476,8 +1517,8 @@ button:active, .file-upload-label:active {
     position: fixed;
     bottom: 2rem;
     right: 2rem;
-    background: #331a00;
-    color: #ffffff;
+    background: var(--color-toast-bg);
+    color: var(--color-toast-text);
     padding: 0.8rem 1.25rem;
     border-radius: 8px;
     font-size: 0.9rem;

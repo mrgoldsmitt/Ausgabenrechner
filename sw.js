@@ -1,9 +1,10 @@
-const CACHE_NAME = 'ausgabenrechner-v1.5.1';
+const CACHE_NAME = 'ausgabenrechner-v1.6.0';
 
 const PRECACHE_ASSETS = [
     '/',
     '/index.html',
     '/style.css',
+    '/themes.css',
     '/app.js',
     '/crypto-sync.js',
     '/manifest.webmanifest',

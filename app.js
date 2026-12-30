@@ -52,13 +52,68 @@ let comparisonChartInstance = null;
 let editingIncomeId = null;
 let editingExpenseId = null;
 
-// Chart Color Palette (Shades of Orange)
-const chartColors = [
-    '#ff5e00', '#ff8c00', '#ffaa00', '#ffc400', 
-    '#ffdb4d', '#ff8040', '#e65c00', '#cc5200',
-    '#ff9933', '#ffd699', '#b33c00', '#ff6600',
-    '#ffcc66', '#d94c00', '#ffe6b3', '#802b00'
-];
+// Chart Color Palette (Theme-aware)
+const chartPalettes = {
+    orange: [
+        '#ff5e00', '#ff8c00', '#ffaa00', '#ffc400',
+        '#ffdb4d', '#ff8040', '#e65c00', '#cc5200',
+        '#ff9933', '#ffd699', '#b33c00', '#ff6600',
+        '#ffcc66', '#d94c00', '#ffe6b3', '#802b00'
+    ],
+    light: [
+        '#0086cb', '#10b981', '#00255e', '#38bdf8',
+        '#f59e0b', '#6366f1', '#ec4899', '#14b8a6',
+        '#0284c7', '#059669', '#4f46e5', '#f97316',
+        '#64748b', '#0ea5e9', '#22c55e', '#8b5cf6'
+    ],
+    dark: [
+        '#38bdf8', '#34d399', '#fbbf24', '#a78bfa',
+        '#fb7185', '#2dd4bf', '#60a5fa', '#fb923c',
+        '#4ade80', '#f472b6', '#818cf8', '#facc15',
+        '#22d3ee', '#c084fc', '#e879f9', '#94a3b8'
+    ],
+    gray: [
+        '#2f2f2f', '#4f4f4f', '#6e6e6e', '#8c8c8c',
+        '#a8a8a8', '#c2c2c2', '#3d3d3d', '#5c5c5c',
+        '#7a7a7a', '#969696', '#b5b5b5', '#d0d0d0',
+        '#1f1f1f', '#666666', '#808080', '#9e9e9e'
+    ],
+    'dark-gray': [
+        '#38bdf8', '#10b981', '#f59e0b', '#a78bfa',
+        '#f87171', '#2dd4bf', '#60a5fa', '#fb923c',
+        '#4ade80', '#f472b6', '#818cf8', '#e5e7eb',
+        '#22d3ee', '#c084fc', '#facc15', '#9ca3af'
+    ],
+    webuntis: [
+        '#00255e', '#0086cb', '#10b981', '#38bdf8',
+        '#f59e0b', '#6366f1', '#ec4899', '#14b8a6',
+        '#1e40af', '#0284c7', '#059669', '#f97316',
+        '#64748b', '#0ea5e9', '#8b5cf6', '#ef4444'
+    ],
+    'mrgoldsmitt-light': [
+        '#d35400', '#f39c12', '#2c3e50', '#e67e22',
+        '#c0392b', '#16a085', '#2980b9', '#8e44ad',
+        '#f1c40f', '#7f8c8d', '#d35400', '#27ae60',
+        '#34495e', '#e74c3c', '#1abc9c', '#9b59b6'
+    ],
+    'mrgoldsmitt-dark': [
+        '#f08030', '#f39c12', '#fbbf24', '#fb923c',
+        '#f87171', '#34d399', '#38bdf8', '#c084fc',
+        '#e5e5e5', '#d35400', '#2dd4bf', '#60a5fa',
+        '#f472b6', '#facc15', '#a3a3a3', '#818cf8'
+    ]
+};
+
+let chartColors = chartPalettes.orange;
+
+function getThemeCssVar(name, fallback) {
+    try {
+        const val = getComputedStyle(document.body).getPropertyValue(name).trim();
+        return val || fallback;
+    } catch (e) {
+        return fallback;
+    }
+}
 
 // --- DOM Elements ---
 const dom = {
@@ -563,8 +618,18 @@ function renderComparisonChart(totalIncome, totalExpenses) {
     if (!dom.comparisonChartCanvas) return;
     if (typeof Chart === 'undefined') return;
     
+    const incomeColor = getThemeCssVar('--color-income-bar', '#ffb347');
+    const expenseColor = getThemeCssVar('--color-expense-bar', '#ff4d4d');
+    const textColor = getThemeCssVar('--color-chart-text', '#4a2500');
+    const gridColor = getThemeCssVar('--color-chart-grid', 'rgba(74, 37, 0, 0.1)');
+
     if (comparisonChartInstance) {
         comparisonChartInstance.data.datasets[0].data = [totalIncome, totalExpenses];
+        comparisonChartInstance.data.datasets[0].backgroundColor = [incomeColor, expenseColor];
+        comparisonChartInstance.options.scales.x.ticks.color = textColor;
+        comparisonChartInstance.options.scales.y.ticks.color = textColor;
+        comparisonChartInstance.options.scales.x.grid.color = gridColor;
+        comparisonChartInstance.options.scales.y.grid.color = gridColor;
         comparisonChartInstance.update();
     } else {
         const ctx = dom.comparisonChartCanvas.getContext('2d');
@@ -575,7 +640,7 @@ function renderComparisonChart(totalIncome, totalExpenses) {
                 datasets: [{
                     label: 'Vergleich',
                     data: [totalIncome, totalExpenses],
-                    backgroundColor: ['#ffb347', '#ff4d4d'],
+                    backgroundColor: [incomeColor, expenseColor],
                     borderRadius: 4
                 }]
             },
@@ -593,9 +658,15 @@ function renderComparisonChart(totalIncome, totalExpenses) {
                     }
                 },
                 scales: {
+                    x: {
+                        ticks: { color: textColor },
+                        grid: { color: gridColor }
+                    },
                     y: {
                         beginAtZero: true,
+                        grid: { color: gridColor },
                         ticks: {
+                            color: textColor,
                             callback: function(value) {
                                 return value + ' €';
                             }
@@ -647,9 +718,12 @@ function renderChart(expenses, categories, totalExpenses) {
 
     // Re-use or initialize chart
     if (typeof Chart === 'undefined') return;
+    const pieBorderColor = getThemeCssVar('--color-chart-border', '#ffffff');
     if (expensesChartInstance) {
         expensesChartInstance.data.labels = labels;
         expensesChartInstance.data.datasets[0].data = data;
+        expensesChartInstance.data.datasets[0].backgroundColor = chartColors;
+        expensesChartInstance.data.datasets[0].borderColor = pieBorderColor;
         expensesChartInstance.update();
     } else {
         const ctx = dom.chartCanvas.getContext('2d');
@@ -661,7 +735,7 @@ function renderChart(expenses, categories, totalExpenses) {
                     data: data,
                     backgroundColor: chartColors,
                     borderWidth: 2,
-                    borderColor: '#ffffff'
+                    borderColor: pieBorderColor
                 }]
             },
             options: {
@@ -1107,16 +1181,457 @@ function showToast(message, duration = 3000) {
     }, duration);
 }
 
-// Sidebar Controller
+// ===== Theme Controller (Standard Orange + alle 7 Lerntoolbox-Themes) =====
+const THEME_META_COLORS = {
+    orange: '#ff8c00',
+    light: '#ffffff',
+    dark: '#00255e',
+    gray: '#f0f0f0',
+    'dark-gray': '#333333',
+    webuntis: '#f8fafc',
+    'mrgoldsmitt-light': '#f8f9fa',
+    'mrgoldsmitt-dark': '#000000'
+};
+
+function applyTheme(theme, persist = true) {
+    const validTheme = Object.prototype.hasOwnProperty.call(THEME_META_COLORS, theme) ? theme : 'orange';
+    document.documentElement.setAttribute('data-theme', validTheme);
+    document.body.setAttribute('data-theme', validTheme);
+
+    // Theme-Color Meta-Tag für PWA / Browser-Statusleiste aktualisieren
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+        themeMeta.setAttribute('content', THEME_META_COLORS[validTheme] || '#ff8c00');
+    }
+
+    // Aktiven Button im Theme-Grid markieren
+    document.querySelectorAll('.theme-option-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme-choice') === validTheme);
+    });
+
+    // Diagrammfarben an das Theme anpassen
+    chartColors = chartPalettes[validTheme] || chartPalettes.orange;
+
+    if (persist) {
+        try {
+            localStorage.setItem('ausgabenrechner_theme', validTheme);
+        } catch (e) {}
+    }
+
+    // Charts & Legende sofort neu einfärben
+    if (typeof render === 'function' && (expensesChartInstance || comparisonChartInstance)) {
+        render();
+    }
+}
+
+function initThemeController() {
+    let savedTheme = 'orange';
+    try {
+        const stored = localStorage.getItem('ausgabenrechner_theme');
+        if (stored && Object.prototype.hasOwnProperty.call(THEME_META_COLORS, stored)) {
+            savedTheme = stored;
+        }
+    } catch (e) {}
+
+    applyTheme(savedTheme, false);
+
+    document.querySelectorAll('.theme-option-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const chosen = btn.getAttribute('data-theme-choice');
+            if (chosen) applyTheme(chosen, true);
+        });
+    });
+}
+
+// ===== Sidebar Controller inkl. Finger-Wischgeste (PWA) =====
+let isSidebarOpen = false;
+let sidebarSnapping = false;
+let sidebarSnapTimer = null;
+let sidebarSnapCleanup = null;
+let lastSidebarDragEndTime = 0;
+
+const SIDEBAR_EDGE_ZONE_PX = 48;
+const SIDEBAR_STRICT_EDGE_PX = 18;
+const SIDEBAR_LOCK_DISTANCE_PX = 8;
+const SIDEBAR_DIRECTION_RATIO = 1.15;
+const SIDEBAR_OPEN_THRESHOLD = 0.35;
+const SIDEBAR_CLOSE_THRESHOLD = 0.65;
+const SIDEBAR_FLICK_VELOCITY = 0.35; // px/ms
+const SIDEBAR_SNAP_DURATION_MS = 280;
+
+const sidebarDrag = {
+    active: false,
+    isDragging: false,
+    caughtMidSnap: false,
+    touchId: null,
+    mode: 'open',
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityX: 0,
+    hasVelocitySample: false,
+    sidebarWidth: 320,
+    initialProgress: 0,
+    currentProgress: 0
+};
+
+function clearSidebarSnapTimer() {
+    if (sidebarSnapTimer) {
+        clearTimeout(sidebarSnapTimer);
+        sidebarSnapTimer = null;
+    }
+    if (sidebarSnapCleanup) {
+        sidebarSnapCleanup();
+        sidebarSnapCleanup = null;
+    }
+}
+
+function resetSidebarInlineStyles() {
+    const sidebar = authDom.appSidebar;
+    const backdrop = authDom.sidebarBackdrop;
+    if (sidebar) {
+        sidebar.classList.remove('is-dragging', 'is-snapping');
+        sidebar.style.transform = '';
+        sidebar.style.transition = '';
+        sidebar.style.pointerEvents = '';
+    }
+    if (backdrop) {
+        backdrop.classList.remove('is-dragging', 'is-snapping');
+        backdrop.style.opacity = '';
+        backdrop.style.visibility = '';
+        backdrop.style.transition = '';
+        backdrop.style.pointerEvents = '';
+    }
+}
+
+function applySidebarDragProgress(progress, width) {
+    const clamped = Math.max(0, Math.min(1, progress));
+    const tx = -width * (1 - clamped);
+    if (authDom.appSidebar) {
+        authDom.appSidebar.style.transform = `translate3d(${tx}px, 0, 0)`;
+    }
+    if (authDom.sidebarBackdrop) {
+        authDom.sidebarBackdrop.style.opacity = String(clamped);
+        authDom.sidebarBackdrop.style.visibility = clamped > 0.001 ? 'visible' : 'hidden';
+    }
+}
+
+function setSidebarOpenState(open, { keepSnap = false } = {}) {
+    isSidebarOpen = Boolean(open);
+    if (authDom.appSidebar) {
+        authDom.appSidebar.classList.toggle('open', isSidebarOpen);
+    }
+    if (authDom.sidebarBackdrop) {
+        authDom.sidebarBackdrop.classList.toggle('active', isSidebarOpen);
+    }
+    if (!keepSnap) {
+        resetSidebarInlineStyles();
+    }
+}
+
 function openSidebar() {
-    if (authDom.appSidebar) authDom.appSidebar.classList.add('open');
-    if (authDom.sidebarBackdrop) authDom.sidebarBackdrop.classList.add('active');
+    clearSidebarSnapTimer();
+    sidebarSnapping = false;
+    setSidebarOpenState(true);
 }
 
 function closeSidebar() {
-    if (authDom.appSidebar) authDom.appSidebar.classList.remove('open');
-    if (authDom.sidebarBackdrop) authDom.sidebarBackdrop.classList.remove('active');
+    clearSidebarSnapTimer();
+    sidebarSnapping = false;
+    setSidebarOpenState(false);
 }
+
+function startSidebarSnapAnimation(targetOpen, width) {
+    const sidebar = authDom.appSidebar;
+    const backdrop = authDom.sidebarBackdrop;
+    if (!sidebar || !backdrop) {
+        setSidebarOpenState(targetOpen);
+        return;
+    }
+
+    clearSidebarSnapTimer();
+    sidebarSnapping = true;
+
+    const prefersReduced = typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+        sidebarSnapping = false;
+        setSidebarOpenState(targetOpen);
+        return;
+    }
+
+    sidebar.classList.remove('is-dragging');
+    backdrop.classList.remove('is-dragging');
+    sidebar.classList.add('is-snapping');
+    backdrop.classList.add('is-snapping');
+    sidebar.style.transition = '';
+    backdrop.style.transition = '';
+    sidebar.style.transform = '';
+    backdrop.style.opacity = '';
+    backdrop.style.visibility = '';
+    sidebar.style.pointerEvents = '';
+    backdrop.style.pointerEvents = '';
+
+    // Reflow für sauberen Übergang
+    void sidebar.offsetWidth;
+
+    const finishSnap = () => {
+        clearSidebarSnapTimer();
+        sidebarSnapping = false;
+        resetSidebarInlineStyles();
+    };
+
+    const onTransitionEnd = (ev) => {
+        if (ev.target === sidebar && ev.propertyName === 'transform') {
+            finishSnap();
+        }
+    };
+
+    sidebar.addEventListener('transitionend', onTransitionEnd);
+    sidebarSnapCleanup = () => sidebar.removeEventListener('transitionend', onTransitionEnd);
+    sidebarSnapTimer = setTimeout(finishSnap, SIDEBAR_SNAP_DURATION_MS + 60);
+
+    setSidebarOpenState(targetOpen, { keepSnap: true });
+}
+
+function isSidebarGestureBlocked(target) {
+    // Keine Wischgeste öffnen, wenn ein Modal offen ist
+    const anyModalOpen = [authDom.authModal, authDom.newScenarioModal, authDom.renameScenarioModal]
+        .some(el => el && el.classList.contains('active'));
+    if (anyModalOpen) return true;
+
+    // Nicht auf Formulareingaben starten
+    const el = target && target.nodeType === 1 ? target : target?.parentElement;
+    if (el && el.closest('input, textarea, select')) return true;
+    return false;
+}
+
+function hasScrolledHorizontalAncestor(target) {
+    let el = target && target.nodeType === 1 ? target : target?.parentElement;
+    while (el && el !== document.body && el !== document.documentElement) {
+        if (el.scrollWidth > el.clientWidth + 2 && el.scrollLeft > 0) {
+            const ox = window.getComputedStyle(el).overflowX;
+            if (ox === 'auto' || ox === 'scroll') return true;
+        }
+        el = el.parentElement;
+    }
+    return false;
+}
+
+function handleSidebarTouchStart(e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    const sidebar = authDom.appSidebar;
+    const backdrop = authDom.sidebarBackdrop;
+    if (!sidebar || !backdrop) return;
+
+    const touch = e.touches[0];
+    const sidebarWidth = sidebar.offsetWidth || Math.min(320, Math.round(window.innerWidth * 0.85));
+    const rectLeft = sidebar.getBoundingClientRect().left;
+    const visualProgress = Math.max(0, Math.min(1, 1 + rectLeft / sidebarWidth));
+
+    let mode = 'open';
+    let caughtMidSnap = false;
+
+    if (isSidebarOpen || sidebarSnapping) {
+        const insideDrawer = sidebar.contains(e.target) || backdrop.contains(e.target) ||
+            (sidebarSnapping && touch.clientX <= sidebarWidth + 40);
+        if (!insideDrawer) return;
+
+        if (sidebarSnapping) {
+            caughtMidSnap = true;
+            clearSidebarSnapTimer();
+            sidebarSnapping = false;
+            sidebar.classList.remove('is-snapping');
+            backdrop.classList.remove('is-snapping');
+            sidebar.style.transition = 'none';
+            backdrop.style.transition = 'none';
+            applySidebarDragProgress(visualProgress, sidebarWidth);
+        }
+
+        mode = visualProgress > 0.5 ? 'close' : 'open';
+    } else {
+        if (isSidebarGestureBlocked(e.target)) return;
+        // Vom linken Rand oder bei horizontaler Wischgeste (ohne gescrollten Bereich)
+        if (touch.clientX > SIDEBAR_EDGE_ZONE_PX) return;
+        if (touch.clientX > SIDEBAR_STRICT_EDGE_PX && hasScrolledHorizontalAncestor(e.target)) return;
+        mode = 'open';
+    }
+
+    sidebarDrag.active = true;
+    sidebarDrag.isDragging = false;
+    sidebarDrag.caughtMidSnap = caughtMidSnap;
+    sidebarDrag.touchId = touch.identifier;
+    sidebarDrag.mode = mode;
+    sidebarDrag.startX = touch.clientX;
+    sidebarDrag.startY = touch.clientY;
+    sidebarDrag.lastX = touch.clientX;
+    sidebarDrag.lastTime = performance.now();
+    sidebarDrag.velocityX = 0;
+    sidebarDrag.hasVelocitySample = false;
+    sidebarDrag.sidebarWidth = sidebarWidth;
+    sidebarDrag.initialProgress = isSidebarOpen || caughtMidSnap ? visualProgress : 0;
+    sidebarDrag.currentProgress = sidebarDrag.initialProgress;
+}
+
+function handleSidebarTouchMove(e) {
+    if (!sidebarDrag.active) return;
+
+    if (e.touches.length > 1) {
+        finishSidebarDrag(e, true);
+        return;
+    }
+
+    const touch = Array.from(e.touches).find(t => t.identifier === sidebarDrag.touchId);
+    if (!touch) return;
+
+    const dx = touch.clientX - sidebarDrag.startX;
+    const dy = touch.clientY - sidebarDrag.startY;
+
+    if (!sidebarDrag.isDragging) {
+        if (Math.hypot(dx, dy) < SIDEBAR_LOCK_DISTANCE_PX) return;
+
+        if (Math.abs(dx) < Math.abs(dy) * SIDEBAR_DIRECTION_RATIO) {
+            sidebarDrag.active = false;
+            sidebarDrag.touchId = null;
+            if (sidebarDrag.caughtMidSnap) {
+                sidebarDrag.caughtMidSnap = false;
+                startSidebarSnapAnimation(isSidebarOpen, sidebarDrag.sidebarWidth);
+            }
+            return;
+        }
+
+        if (sidebarDrag.initialProgress === 0 && dx <= 0) {
+            sidebarDrag.active = false;
+            sidebarDrag.touchId = null;
+            return;
+        }
+        if (sidebarDrag.initialProgress === 1 && dx >= 0) {
+            sidebarDrag.active = false;
+            sidebarDrag.touchId = null;
+            return;
+        }
+
+        sidebarDrag.isDragging = true;
+
+        const activeEl = document.activeElement;
+        if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT')) {
+            activeEl.blur?.();
+        }
+
+        if (authDom.appSidebar) {
+            authDom.appSidebar.classList.remove('is-snapping');
+            authDom.appSidebar.classList.add('is-dragging');
+            authDom.appSidebar.style.transition = 'none';
+            authDom.appSidebar.style.pointerEvents = 'auto';
+        }
+        if (authDom.sidebarBackdrop) {
+            authDom.sidebarBackdrop.classList.remove('is-snapping');
+            authDom.sidebarBackdrop.classList.add('is-dragging');
+            authDom.sidebarBackdrop.style.transition = 'none';
+            authDom.sidebarBackdrop.style.visibility = 'visible';
+            authDom.sidebarBackdrop.style.pointerEvents = 'auto';
+        }
+    }
+
+    if (e.cancelable) {
+        e.preventDefault();
+    }
+
+    const now = performance.now();
+    const dt = now - sidebarDrag.lastTime;
+    if (dt > 0) {
+        const instantV = (touch.clientX - sidebarDrag.lastX) / dt;
+        sidebarDrag.velocityX = sidebarDrag.hasVelocitySample
+            ? sidebarDrag.velocityX * 0.4 + instantV * 0.6
+            : instantV;
+        sidebarDrag.hasVelocitySample = true;
+        sidebarDrag.lastX = touch.clientX;
+        sidebarDrag.lastTime = now;
+    }
+
+    const progress = Math.max(0, Math.min(1, sidebarDrag.initialProgress + dx / sidebarDrag.sidebarWidth));
+    sidebarDrag.currentProgress = progress;
+    applySidebarDragProgress(progress, sidebarDrag.sidebarWidth);
+}
+
+function finishSidebarDrag(e, isCancelled) {
+    if (!sidebarDrag.active) return;
+
+    if (e && (e.type === 'touchend' || e.type === 'touchcancel')) {
+        const changed = e.changedTouches
+            ? Array.from(e.changedTouches).find(t => t.identifier === sidebarDrag.touchId)
+            : null;
+        if (!changed) return;
+    }
+
+    const wasDragging = sidebarDrag.isDragging;
+    const caughtMidSnap = sidebarDrag.caughtMidSnap;
+    const mode = sidebarDrag.mode;
+    const lastTime = sidebarDrag.lastTime;
+    const velocityX = sidebarDrag.velocityX;
+    const sidebarWidth = sidebarDrag.sidebarWidth;
+    const currentProgress = sidebarDrag.currentProgress;
+
+    sidebarDrag.active = false;
+    sidebarDrag.isDragging = false;
+    sidebarDrag.caughtMidSnap = false;
+    sidebarDrag.touchId = null;
+
+    if (!wasDragging) {
+        if (caughtMidSnap) {
+            startSidebarSnapAnimation(isSidebarOpen, sidebarWidth);
+        }
+        return;
+    }
+
+    lastSidebarDragEndTime = performance.now();
+    const effectiveVelocityX = performance.now() - lastTime > 120 ? 0 : velocityX;
+
+    let targetOpen;
+    if (isCancelled) {
+        targetOpen = isSidebarOpen;
+    } else if (effectiveVelocityX > SIDEBAR_FLICK_VELOCITY && currentProgress > 0.08) {
+        targetOpen = true;
+    } else if (effectiveVelocityX < -SIDEBAR_FLICK_VELOCITY && currentProgress < 0.92) {
+        targetOpen = false;
+    } else if (mode === 'open') {
+        targetOpen = currentProgress >= SIDEBAR_OPEN_THRESHOLD;
+    } else {
+        targetOpen = currentProgress > SIDEBAR_CLOSE_THRESHOLD;
+    }
+
+    const alreadyAtTarget =
+        (targetOpen && currentProgress >= 0.999) ||
+        (!targetOpen && currentProgress <= 0.001);
+
+    if (alreadyAtTarget) {
+        if (targetOpen === isSidebarOpen) {
+            resetSidebarInlineStyles();
+        } else {
+            sidebarSnapping = false;
+            setSidebarOpenState(targetOpen);
+        }
+        return;
+    }
+
+    startSidebarSnapAnimation(targetOpen, sidebarWidth);
+}
+
+window.addEventListener('touchstart', handleSidebarTouchStart, { passive: true });
+window.addEventListener('touchmove', handleSidebarTouchMove, { passive: false });
+window.addEventListener('touchend', (e) => finishSidebarDrag(e, false), { passive: true });
+window.addEventListener('touchcancel', (e) => finishSidebarDrag(e, true), { passive: true });
+window.addEventListener('click', (e) => {
+    if (performance.now() - lastSidebarDragEndTime < 100) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+}, { capture: true });
+
+// Theme-Controller initialisieren
+initThemeController();
 
 // Event Listeners for Sidebar
 if (authDom.openSidebarBtn) {
