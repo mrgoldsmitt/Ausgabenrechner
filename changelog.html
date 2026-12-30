@@ -145,6 +145,26 @@
 
         <div class="version-block">
             <div class="version-header">
+                <span class="version-tag">Version 1.9.0</span>
+                <span class="version-date">30. Dezember 2026</span>
+            </div>
+
+            <span class="change-category cat-new">Neu</span>
+            <ul>
+                <li><strong>Editierbare Kachel-Reihenfolge:</strong> Die Reihenfolge der Hauptkacheln (<em>Netto &amp; Übersicht</em>, <em>Ausgabenverteilung</em>, <em>Alle Einnahmen</em>, <em>Alle Ausgaben</em>) lässt sich nun flexibel anpassen – direkt per Drag &amp; Drop am Kachel-Griff, per Tastatur (Leertaste/Enter + Pfeiltasten) oder über den Modus <em>Reihenfolge anpassen</em> im Seitenmenü mit ↑/↓-Buttons und <em>Standard</em>-Reset.</li>
+                <li><strong>Einnahmen mit Summe &amp; Ein-/Ausklappfunktion:</strong> Die Kachel <em>Alle Einnahmen</em> zeigt nun die Eintragsanzahl sowie die Gesamtsumme direkt hinter dem Titel und lässt sich per Klick ein- und ausklappen. Der Zustand wird lokal gespeichert; im PDF-Druck bleiben alle Einnahmen sichtbar.</li>
+            </ul>
+
+            <span class="change-category cat-improved">Verbessert</span>
+            <ul>
+                <li><strong>Synchronisierte &amp; persistente Reihenfolge:</strong> Die gewählte Kachel-Reihenfolge wird im Browser (<code>localStorage</code>) sowie im XML-Zustand (<code>&lt;tileOrder&gt;</code>) gespeichert und dadurch auch mit Cloud-Sync (E2EE) und XML-Export/Import übernommen.</li>
+                <li><strong>Barrierefreiheit &amp; DOM-Reihenfolge:</strong> Die Kacheln werden direkt im DOM umsortiert (inkl. FLIP-Animation unter Beachtung von <code>prefers-reduced-motion</code>) und bleiben auf Desktop und Mobilgeräten identisch geordnet.</li>
+                <li><strong>PWA Service Worker:</strong> Cache auf <code>ausgabenrechner-v1.9.0</code> aktualisiert.</li>
+            </ul>
+        </div>
+
+        <div class="version-block">
+            <div class="version-header">
                 <span class="version-tag">Version 1.8.1</span>
                 <span class="version-date">30. Dezember 2026</span>
             </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ausgabenrechner-v1.8.1';
+const CACHE_NAME = 'ausgabenrechner-v1.9.0';
 
 const PRECACHE_ASSETS = [
     '/',

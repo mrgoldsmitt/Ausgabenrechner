@@ -44,8 +44,8 @@
             if (meta) meta.setAttribute('content', metaColors[t] || '#ff8c00');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.8.1">
-    <link rel="stylesheet" href="themes.css?v=1.8.1">
+    <link rel="stylesheet" href="style.css?v=1.9.0">
+    <link rel="stylesheet" href="themes.css?v=1.9.0">
 </head>
 <body>
     <div class="app-container" id="exportContainer">
@@ -107,6 +107,10 @@
                 <div class="sidebar-section">
                     <h3 class="sidebar-section-title"><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Werkzeuge &amp; Daten</h3>
                     <div class="sidebar-card sidebar-tools-card">
+                        <button type="button" id="toggleLayoutEditBtn" class="btn-secondary btn-sm btn-block sidebar-tool-btn">
+                            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/></svg>
+                            <span>Reihenfolge anpassen</span>
+                        </button>
                         <button type="button" id="openCategoriesModalBtn" class="btn-secondary btn-sm btn-block sidebar-tool-btn">
                             <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
                             <span>Kategorien verwalten</span>
@@ -161,7 +165,7 @@
                 <div class="sidebar-section sidebar-bottom-links">
                     <a href="/changelog" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Changelog</span>
-                        <span class="version-tag">v1.8.1</span>
+                        <span class="version-tag">v1.9.0</span>
                     </a>
                     <a href="/impressum" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Impressum & Datenschutz</span>
@@ -190,10 +194,31 @@
             <p id="currentDate" class="header-date"></p>
         </header>
 
-        <main>
+        <main id="dashboardMain">
+            <div id="layoutEditBanner" class="layout-edit-banner" hidden data-html2pdf-ignore>
+                <span class="layout-edit-banner-text">
+                    <strong>Reihenfolge anpassen:</strong> Kacheln am Griff ziehen oder mit ↑ / ↓ verschieben.
+                </span>
+                <div class="layout-edit-banner-actions">
+                    <button type="button" id="resetTileOrderBtn" class="btn-secondary btn-xs">Standard</button>
+                    <button type="button" id="doneLayoutEditBtn" class="btn-primary btn-xs">Fertig</button>
+                </div>
+            </div>
+            <div id="tileReorderLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
             <!-- Netto & Übersicht -->
-            <!-- Netto & Übersicht -->
-            <section class="card summary-card header-dashboard">
+            <section class="card summary-card header-dashboard tile-card" data-tile-id="summary" data-tile-label="Netto &amp; Übersicht">
+                <div class="tile-controls" data-html2pdf-ignore>
+                    <button type="button" class="tile-drag-handle" aria-label="Netto &amp; Übersicht verschieben (Ziehen oder Leertaste)" title="Ziehen zum Verschieben" aria-pressed="false">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-up" aria-label="Netto &amp; Übersicht nach oben" title="Nach oben">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-down" aria-label="Netto &amp; Übersicht nach unten" title="Nach unten">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
                 <div class="dashboard-values">
                     <div class="effective-net-display net-result">
                         <h2>Effektives Netto</h2>
@@ -216,7 +241,18 @@
             </section>
 
             <!-- Ausgabenverteilung -->
-            <section class="card chart-card">
+            <section class="card chart-card tile-card" data-tile-id="chart" data-tile-label="Ausgabenverteilung">
+                <div class="tile-controls" data-html2pdf-ignore>
+                    <button type="button" class="tile-drag-handle" aria-label="Ausgabenverteilung verschieben (Ziehen oder Leertaste)" title="Ziehen zum Verschieben" aria-pressed="false">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-up" aria-label="Ausgabenverteilung nach oben" title="Nach oben">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-down" aria-label="Ausgabenverteilung nach unten" title="Nach unten">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
                 <h3>Ausgabenverteilung</h3>
                 <div class="chart-container">
                     <canvas id="expensesChart"></canvas>
@@ -225,16 +261,47 @@
             </section>
 
             <!-- Einnahmenliste -->
-            <section class="card incomes-list-section">
-                <h3>Alle Einnahmen</h3>
-                <ul id="incomesList" class="expense-list">
-                    <!-- Incomes will be injected here -->
-                </ul>
-                <div id="emptyIncomesMsg" class="empty-msg">Noch keine Einnahmen erfasst.</div>
+            <section class="card incomes-list-section tile-card" data-tile-id="incomes" data-tile-label="Alle Einnahmen">
+                <div class="tile-controls" data-html2pdf-ignore>
+                    <button type="button" class="tile-drag-handle" aria-label="Alle Einnahmen verschieben (Ziehen oder Leertaste)" title="Ziehen zum Verschieben" aria-pressed="false">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-up" aria-label="Alle Einnahmen nach oben" title="Nach oben">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-down" aria-label="Alle Einnahmen nach unten" title="Nach unten">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
+                <button type="button" id="incomesToggleBtn" class="section-toggle-btn" aria-expanded="true" aria-controls="incomesCollapseBody">
+                    <span class="section-toggle-left">
+                        <svg class="svg-icon section-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                        <span class="section-toggle-title">Alle Einnahmen</span>
+                        <span id="incomesCount" class="category-count">(0)</span>
+                        <span id="incomesSectionTotal" class="section-inline-total">0,00 €</span>
+                    </span>
+                </button>
+                <div id="incomesCollapseBody" class="section-collapse-body">
+                    <ul id="incomesList" class="expense-list">
+                        <!-- Incomes will be injected here -->
+                    </ul>
+                    <div id="emptyIncomesMsg" class="empty-msg">Noch keine Einnahmen erfasst.</div>
+                </div>
             </section>
 
             <!-- Ausgabenliste -->
-            <section class="card expenses-list-section">
+            <section class="card expenses-list-section tile-card" data-tile-id="expenses" data-tile-label="Alle Ausgaben">
+                <div class="tile-controls" data-html2pdf-ignore>
+                    <button type="button" class="tile-drag-handle" aria-label="Alle Ausgaben verschieben (Ziehen oder Leertaste)" title="Ziehen zum Verschieben" aria-pressed="false">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="6" r="1.5" fill="currentColor"/><circle cx="9" cy="12" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="9" cy="18" r="1.5" fill="currentColor"/><circle cx="15" cy="18" r="1.5" fill="currentColor"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-up" aria-label="Alle Ausgaben nach oben" title="Nach oben">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button type="button" class="tile-move-btn tile-move-down" aria-label="Alle Ausgaben nach unten" title="Nach unten">
+                        <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
                 <div class="expenses-section-header">
                     <h3>Alle Ausgaben</h3>
                     <div id="categoryCollapseControls" class="category-collapse-controls" data-html2pdf-ignore>
@@ -265,7 +332,7 @@
 
             <footer class="app-footer">
                 <a href="/changelog" class="footer-link">Changelog</a>
-                <span class="footer-version">v1.8.1</span>
+                <span class="footer-version">v1.9.0</span>
                 <a href="/impressum" class="footer-link">Impressum &amp; Datenschutz</a>
             </footer>
         </main>
@@ -547,7 +614,7 @@
     <!-- Toast Notification -->
     <div id="appToast" class="app-toast"></div>
 
-    <script src="crypto-sync.js?v=1.8.1"></script>
-    <script src="app.js?v=1.8.1"></script>
+    <script src="crypto-sync.js?v=1.9.0"></script>
+    <script src="app.js?v=1.9.0"></script>
 </body>
 </html>

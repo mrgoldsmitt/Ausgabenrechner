@@ -112,36 +112,19 @@ main {
     display: flex;
     flex-direction: column;
     flex: 1;
+    position: relative;
 }
 
 .grid-container {
     display: contents;
 }
 
-.summary-card.header-dashboard {
-    order: 1;
-}
-
 .chart-column {
-    order: 2;
     width: 100%;
-}
-
-.incomes-list-section {
-    order: 3;
-}
-
-.expenses-list-section {
-    order: 4;
 }
 
 .form-column {
-    order: 5;
     width: 100%;
-}
-
-.data-management {
-    order: 6;
 }
 
 h1, h2, h3 {
@@ -841,6 +824,271 @@ button:active, .file-upload-label:active {
 .category-total {
     white-space: nowrap;
     flex-shrink: 0;
+}
+
+/* Collapsible Incomes Section Header (sum behind title) */
+.section-toggle-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.25rem 0.25rem;
+    margin-bottom: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-text-main);
+    font-family: inherit;
+    font-size: 1.17em;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.section-toggle-btn:hover {
+    background-color: var(--color-primary-tint);
+}
+
+.section-toggle-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.section-chevron {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+    margin-right: 0 !important;
+    color: var(--color-primary);
+    transition: transform 0.2s ease;
+}
+
+.section-toggle-btn[aria-expanded="false"] .section-chevron {
+    transform: rotate(-90deg);
+}
+
+.section-toggle-title {
+    color: var(--color-text-main);
+}
+
+.section-inline-total {
+    color: var(--color-primary);
+    font-weight: 700;
+    white-space: nowrap;
+    margin-left: 0.15rem;
+}
+
+.section-collapse-body {
+    margin-top: var(--spacing-md);
+}
+
+.section-collapse-body[hidden] {
+    display: none;
+}
+
+/* Reorderable Dashboard Tiles */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.tile-card {
+    position: relative;
+    scroll-margin: 1rem;
+    transition: box-shadow 0.2s ease, opacity 0.15s ease;
+}
+
+.tile-controls {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.6rem;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+    z-index: 4;
+    padding: 0.15rem;
+    border-radius: 8px;
+    background: transparent;
+    opacity: 0.32;
+    transition: opacity 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tile-card:hover .tile-controls,
+.tile-card:focus-within .tile-controls,
+body.layout-edit-mode .tile-controls {
+    opacity: 1;
+}
+
+body.layout-edit-mode .tile-controls {
+    background: var(--color-surface);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+body.layout-edit-mode .tile-card {
+    outline: 2px dashed var(--color-primary);
+    outline-offset: -2px;
+}
+
+.tile-drag-handle,
+.tile-move-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tile-drag-handle {
+    cursor: grab;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tile-drag-handle:is(:hover, :focus-visible),
+.tile-move-btn:is(:hover, :focus-visible):not(:disabled) {
+    background-color: var(--color-primary-tint);
+    color: var(--color-primary);
+}
+
+.tile-drag-handle[aria-pressed="true"] {
+    background-color: var(--color-primary);
+    color: #ffffff;
+}
+
+.tile-move-btn {
+    display: none;
+}
+
+body.layout-edit-mode .tile-move-btn,
+.tile-controls:focus-within .tile-move-btn {
+    display: inline-flex;
+}
+
+.tile-move-btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.tile-card:has(.tile-drag-handle:focus-visible) {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.tile-card.is-dragging,
+.tile-card.is-grabbed {
+    position: relative;
+    z-index: 40;
+    scale: 1.015;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+    opacity: 0.96;
+}
+
+.tile-card.is-dragging {
+    pointer-events: none;
+}
+
+html.is-dragging-tile,
+html.is-dragging-tile * {
+    cursor: grabbing !important;
+}
+
+/* Drop Marker (rendered on main via fixed ::before ring and ::after line) */
+main[data-drop] {
+    --drop-marker-color: var(--color-primary);
+    --drop-line-size: 3px;
+    --drop-ring-size: 10px;
+}
+
+main[data-drop]::before,
+main[data-drop]::after {
+    content: "";
+    position: fixed;
+    pointer-events: none;
+    z-index: 60;
+}
+
+main[data-drop]::before {
+    left: calc(var(--drop-x, 0px) - var(--drop-ring-size) / 2);
+    top: calc(var(--drop-y, 0px) - var(--drop-ring-size) / 2);
+    width: var(--drop-ring-size);
+    height: var(--drop-ring-size);
+    border-radius: 50%;
+    border: 2px solid var(--drop-marker-color);
+    background: var(--color-surface);
+}
+
+main[data-drop]::after {
+    left: calc(var(--drop-x, 0px) + var(--drop-ring-size) / 2);
+    top: calc(var(--drop-y, 0px) - var(--drop-line-size) / 2);
+    width: max(0px, calc(var(--drop-w, 0px) - var(--drop-ring-size) / 2));
+    height: var(--drop-line-size);
+    border-radius: 999px;
+    background: var(--drop-marker-color);
+}
+
+@media (forced-colors: active) {
+    main[data-drop] {
+        --drop-marker-color: Highlight;
+    }
+}
+
+.layout-edit-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+    margin-bottom: var(--spacing-md);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    border: 1.5px solid var(--color-primary);
+    box-shadow: var(--shadow-soft);
+    font-size: 0.9rem;
+    color: var(--color-text-main);
+}
+
+.layout-edit-banner[hidden] {
+    display: none;
+}
+
+.layout-edit-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Give tile headings room so controls never overlap text */
+.chart-card > h3,
+.expenses-list-section .expenses-section-header,
+.incomes-list-section .section-toggle-btn {
+    padding-right: 2.2rem;
+}
+
+body.layout-edit-mode .chart-card > h3,
+body.layout-edit-mode .expenses-list-section .expenses-section-header,
+body.layout-edit-mode .incomes-list-section .section-toggle-btn {
+    padding-right: 5.5rem;
 }
 
 /* Data Management */
@@ -1998,8 +2246,15 @@ dialog.app-dialog::backdrop {
     .expense-actions button,
     .inline-edit-popover,
     .category-collapse-controls,
-    .category-chevron {
+    .category-chevron,
+    .section-chevron,
+    .tile-controls,
+    .layout-edit-banner {
         display: none !important;
+    }
+
+    .section-collapse-body[hidden] {
+        display: block !important;
     }
     
     /* Untertitel-Input als normalen Text darstellen */

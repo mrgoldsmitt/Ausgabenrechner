@@ -149,6 +149,16 @@ const dom = {
 
     openCategoriesModalBtn: document.getElementById('openCategoriesModalBtn'),
     openDataModalBtn: document.getElementById('openDataModalBtn'),
+    toggleLayoutEditBtn: document.getElementById('toggleLayoutEditBtn'),
+    layoutEditBanner: document.getElementById('layoutEditBanner'),
+    resetTileOrderBtn: document.getElementById('resetTileOrderBtn'),
+    doneLayoutEditBtn: document.getElementById('doneLayoutEditBtn'),
+    tileReorderLiveRegion: document.getElementById('tileReorderLiveRegion'),
+    dashboardMain: document.getElementById('dashboardMain'),
+    incomesToggleBtn: document.getElementById('incomesToggleBtn'),
+    incomesCount: document.getElementById('incomesCount'),
+    incomesSectionTotal: document.getElementById('incomesSectionTotal'),
+    incomesCollapseBody: document.getElementById('incomesCollapseBody'),
     incomeModal: document.getElementById('incomeModal'),
     expenseModal: document.getElementById('expenseModal'),
     categoriesModal: document.getElementById('categoriesModal'),
@@ -460,6 +470,11 @@ function render() {
         const subtitleNode = stateDoc.querySelector('subtitle');
         dom.subtitleInput.value = subtitleNode ? subtitleNode.textContent : '';
     }
+
+    // Sync tile order from XML when present (e.g. after cloud sync or XML import)
+    if (typeof syncTileOrderFromXML === 'function') {
+        syncTileOrderFromXML();
+    }
     
     // Calculate totals
     // check if old netIncome is present for backward compatibility
@@ -485,6 +500,18 @@ function render() {
         dom.effectiveNetValue.style.color = 'var(--color-primary)';
     }
     
+    // Render Incomes Header (count + sum right behind title) & Collapse State
+    const incomeEntryCount = incomes.length + (oldNetIncome > 0 ? 1 : 0);
+    if (dom.incomesCount) {
+        dom.incomesCount.textContent = `(${incomeEntryCount})`;
+    }
+    if (dom.incomesSectionTotal) {
+        dom.incomesSectionTotal.textContent = formatCurrency(totalIncome);
+    }
+    if (typeof applyIncomesCollapsedState === 'function') {
+        applyIncomesCollapsedState();
+    }
+
     // Render Incomes List
     dom.incomesList.innerHTML = '';
     if (incomes.length === 0 && oldNetIncome === 0) {
@@ -2761,6 +2788,661 @@ if (window.CryptoSync) {
         }
     });
 }
+
+// --- Collapsible Incomes State ---
+let isIncomesCollapsed = false;
+try {
+    isIncomesCollapsed = localStorage.getItem('ausgabenrechner_incomes_collapsed') === 'true';
+} catch (e) {
+    isIncomesCollapsed = false;
+}
+
+function applyIncomesCollapsedState() {
+    if (dom.incomesToggleBtn) {
+        dom.incomesToggleBtn.setAttribute('aria-expanded', isIncomesCollapsed ? 'false' : 'true');
+    }
+    if (dom.incomesCollapseBody) {
+        dom.incomesCollapseBody.hidden = isIncomesCollapsed;
+    }
+}
+
+if (dom.incomesToggleBtn) {
+    dom.incomesToggleBtn.addEventListener('click', () => {
+        isIncomesCollapsed = !isIncomesCollapsed;
+        if (isIncomesCollapsed) {
+            editingIncomeId = null;
+        }
+        try {
+            localStorage.setItem('ausgabenrechner_incomes_collapsed', String(isIncomesCollapsed));
+        } catch (e) {}
+        applyIncomesCollapsedState();
+        if (isIncomesCollapsed) {
+            render();
+        }
+    });
+}
+applyIncomesCollapsedState();
+
+// --- Reorderable Dashboard Tiles (Drag & Drop + Keyboard + Persistenz) ---
+const DEFAULT_TILE_ORDER = ['summary', 'chart', 'incomes', 'expenses'];
+const TILE_ORDER_STORAGE_KEY = 'ausgabenrechner_tile_order';
+let currentTileOrder = [...DEFAULT_TILE_ORDER];
+let tileAnnounceTimer = null;
+let grabbedTile = null;
+let grabbedOriginalIndex = -1;
+let ignoringBlurDuringMove = false;
+let activeDrag = null;
+
+function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function getTileElements() {
+    if (!dom.dashboardMain) return [];
+    return Array.from(dom.dashboardMain.querySelectorAll(':scope > .tile-card[data-tile-id]'));
+}
+
+function normalizeTileOrder(rawList) {
+    const validSet = new Set(DEFAULT_TILE_ORDER);
+    const cleaned = [];
+    if (Array.isArray(rawList)) {
+        rawList.forEach((id) => {
+            const trimmed = String(id || '').trim();
+            if (validSet.has(trimmed) && !cleaned.includes(trimmed)) {
+                cleaned.push(trimmed);
+            }
+        });
+    }
+    DEFAULT_TILE_ORDER.forEach((id) => {
+        if (!cleaned.includes(id)) cleaned.push(id);
+    });
+    return cleaned;
+}
+
+function getTileOrderFromDOM() {
+    return getTileElements().map((el) => el.getAttribute('data-tile-id'));
+}
+
+function getTileFooterAnchor() {
+    if (!dom.dashboardMain) return null;
+    return dom.dashboardMain.querySelector(':scope > .app-footer');
+}
+
+function moveNodeBefore(container, node, refNode) {
+    if (!container || !node) return;
+    if ('moveBefore' in Element.prototype) {
+        try {
+            container.moveBefore(node, refNode || null);
+            return;
+        } catch (err) {
+            // Fall through to standard DOM insertion
+        }
+    }
+    if (refNode) {
+        refNode.before(node);
+    } else {
+        container.append(node);
+    }
+}
+
+function applyTileOrderToDOM(orderList, animate = false) {
+    if (!dom.dashboardMain) return;
+    const normalized = normalizeTileOrder(orderList);
+    const tiles = getTileElements();
+    if (tiles.length === 0) return;
+
+    const current = tiles.map((el) => el.getAttribute('data-tile-id'));
+    const sameOrder = current.length === normalized.length && current.every((id, i) => id === normalized[i]);
+    if (sameOrder) {
+        currentTileOrder = normalized;
+        updateTileMoveButtonStates();
+        return;
+    }
+
+    const oldRects = new Map();
+    if (animate && !prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            el.getAnimations().forEach((a) => a.finish());
+            oldRects.set(el, el.getBoundingClientRect());
+        });
+    }
+
+    const byId = new Map(tiles.map((el) => [el.getAttribute('data-tile-id'), el]));
+    const footer = getTileFooterAnchor();
+    normalized.forEach((id) => {
+        const el = byId.get(id);
+        if (el) {
+            moveNodeBefore(dom.dashboardMain, el, footer);
+        }
+    });
+
+    currentTileOrder = normalized;
+    updateTileMoveButtonStates();
+
+    if (animate && !prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            const oldRect = oldRects.get(el);
+            if (!oldRect) return;
+            const newRect = el.getBoundingClientRect();
+            const dy = oldRect.top - newRect.top;
+            const dx = oldRect.left - newRect.left;
+            if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+                el.animate(
+                    [{ translate: `${dx}px ${dy}px` }, { translate: '0px 0px' }],
+                    { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            }
+        });
+    }
+}
+
+function updateTileMoveButtonStates() {
+    const tiles = getTileElements();
+    tiles.forEach((tile, idx) => {
+        const upBtn = tile.querySelector('.tile-move-up');
+        const downBtn = tile.querySelector('.tile-move-down');
+        if (upBtn) upBtn.disabled = idx === 0;
+        if (downBtn) downBtn.disabled = idx === tiles.length - 1;
+    });
+}
+
+function saveTileOrder(orderList, syncXML = true) {
+    const normalized = normalizeTileOrder(orderList);
+    currentTileOrder = normalized;
+    try {
+        localStorage.setItem(TILE_ORDER_STORAGE_KEY, JSON.stringify(normalized));
+    } catch (e) {}
+
+    if (syncXML && stateDoc && stateDoc.documentElement) {
+        let orderNode = stateDoc.querySelector('tileOrder');
+        const serialized = normalized.join(',');
+        if (!orderNode) {
+            orderNode = stateDoc.createElement('tileOrder');
+            stateDoc.documentElement.appendChild(orderNode);
+        }
+        if (orderNode.textContent !== serialized) {
+            orderNode.textContent = serialized;
+            saveState();
+        }
+    }
+}
+
+function syncTileOrderFromXML() {
+    if (!stateDoc) return;
+    const orderNode = stateDoc.querySelector('tileOrder');
+    if (orderNode && orderNode.textContent.trim()) {
+        const fromXml = normalizeTileOrder(orderNode.textContent.split(','));
+        const serializedXml = fromXml.join(',');
+        if (serializedXml !== currentTileOrder.join(',')) {
+            applyTileOrderToDOM(fromXml, false);
+            try {
+                localStorage.setItem(TILE_ORDER_STORAGE_KEY, JSON.stringify(fromXml));
+            } catch (e) {}
+        }
+    }
+}
+
+function loadInitialTileOrder() {
+    let initialOrder = null;
+    const xmlNode = stateDoc ? stateDoc.querySelector('tileOrder') : null;
+    if (xmlNode && xmlNode.textContent.trim()) {
+        initialOrder = normalizeTileOrder(xmlNode.textContent.split(','));
+    } else {
+        try {
+            const raw = localStorage.getItem(TILE_ORDER_STORAGE_KEY);
+            if (raw) {
+                initialOrder = normalizeTileOrder(JSON.parse(raw));
+            }
+        } catch (e) {}
+    }
+    if (initialOrder) {
+        applyTileOrderToDOM(initialOrder, false);
+    } else {
+        currentTileOrder = getTileOrderFromDOM();
+        updateTileMoveButtonStates();
+    }
+}
+
+function announceTileMove(message) {
+    if (!dom.tileReorderLiveRegion) return;
+    clearTimeout(tileAnnounceTimer);
+    dom.tileReorderLiveRegion.textContent = '';
+    tileAnnounceTimer = setTimeout(() => {
+        dom.tileReorderLiveRegion.textContent = message;
+    }, 120);
+}
+
+function setLayoutEditMode(enabled) {
+    document.body.classList.toggle('layout-edit-mode', enabled);
+    if (dom.layoutEditBanner) {
+        dom.layoutEditBanner.hidden = !enabled;
+    }
+    if (dom.toggleLayoutEditBtn) {
+        dom.toggleLayoutEditBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    }
+    updateTileMoveButtonStates();
+}
+
+function moveTileByOffset(tile, delta, restoreSelector = null) {
+    if (!dom.dashboardMain || !tile) return false;
+    const tiles = getTileElements();
+    const oldIndex = tiles.indexOf(tile);
+    const newIndex = oldIndex + delta;
+    if (oldIndex < 0 || newIndex < 0 || newIndex >= tiles.length) return false;
+
+    const oldRects = new Map();
+    if (!prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            el.getAnimations().forEach((a) => a.finish());
+            oldRects.set(el, el.getBoundingClientRect());
+        });
+    }
+
+    const refNode = delta < 0 ? tiles[newIndex] : (tiles[newIndex + 1] || getTileFooterAnchor());
+    ignoringBlurDuringMove = true;
+    moveNodeBefore(dom.dashboardMain, tile, refNode);
+    const newOrder = getTileOrderFromDOM();
+    saveTileOrder(newOrder, true);
+    updateTileMoveButtonStates();
+
+    tile.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
+    if (restoreSelector) {
+        let targetBtn = tile.querySelector(restoreSelector);
+        if (targetBtn && targetBtn.disabled) {
+            targetBtn = tile.querySelector(delta < 0 ? '.tile-move-down' : '.tile-move-up');
+        }
+        if (targetBtn) targetBtn.focus({ preventScroll: true });
+    }
+    setTimeout(() => { ignoringBlurDuringMove = false; }, 0);
+
+    if (!prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            const oldRect = oldRects.get(el);
+            if (!oldRect) return;
+            const newRect = el.getBoundingClientRect();
+            const dy = oldRect.top - newRect.top;
+            if (Math.abs(dy) > 0.5) {
+                el.animate(
+                    [{ translate: `0px ${dy}px` }, { translate: '0px 0px' }],
+                    { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            }
+        });
+    }
+
+    const label = tile.getAttribute('data-tile-label') || 'Kachel';
+    announceTileMove(`${label} auf Position ${newIndex + 1} von ${tiles.length} verschoben.`);
+    return true;
+}
+
+function releaseGrabbedTile(announce = true) {
+    if (!grabbedTile) return;
+    const handle = grabbedTile.querySelector('.tile-drag-handle');
+    if (handle) handle.setAttribute('aria-pressed', 'false');
+    grabbedTile.classList.remove('is-grabbed');
+    if (announce) {
+        const label = grabbedTile.getAttribute('data-tile-label') || 'Kachel';
+        const pos = getTileElements().indexOf(grabbedTile) + 1;
+        announceTileMove(`${label} auf Position ${pos} abgelegt.`);
+    }
+    grabbedTile = null;
+    grabbedOriginalIndex = -1;
+}
+
+function clearDropMarker() {
+    if (!dom.dashboardMain) return;
+    dom.dashboardMain.removeAttribute('data-drop');
+    dom.dashboardMain.style.removeProperty('--drop-x');
+    dom.dashboardMain.style.removeProperty('--drop-y');
+    dom.dashboardMain.style.removeProperty('--drop-w');
+    dom.dashboardMain.style.removeProperty('--drop-h');
+}
+
+function findTileDropSpot(clientY, draggedTile) {
+    const tiles = getTileElements();
+    const draggedIndex = tiles.indexOf(draggedTile);
+    let dropIndex = tiles.length;
+
+    for (let i = 0; i < tiles.length; i++) {
+        const rect = tiles[i].getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+        if (clientY < midpoint) {
+            dropIndex = i;
+            break;
+        }
+    }
+
+    const isNoOp = dropIndex === draggedIndex || dropIndex === draggedIndex + 1;
+    if (isNoOp) {
+        clearDropMarker();
+        return { dropIndex, isNoOp: true, refNode: null };
+    }
+
+    const prevTile = dropIndex > 0 ? tiles[dropIndex - 1] : null;
+    const nextTile = dropIndex < tiles.length ? tiles[dropIndex] : null;
+    let lineY = 0;
+    let lineX = 0;
+    let lineW = 0;
+
+    if (prevTile && nextTile) {
+        const prevRect = prevTile.getBoundingClientRect();
+        const nextRect = nextTile.getBoundingClientRect();
+        lineY = (prevRect.bottom + nextRect.top) / 2;
+        lineX = Math.min(prevRect.left, nextRect.left);
+        lineW = Math.max(prevRect.width, nextRect.width);
+    } else if (nextTile) {
+        const nextRect = nextTile.getBoundingClientRect();
+        lineY = Math.max(8, nextRect.top - 10);
+        lineX = nextRect.left;
+        lineW = nextRect.width;
+    } else if (prevTile) {
+        const prevRect = prevTile.getBoundingClientRect();
+        lineY = Math.min(window.innerHeight - 8, prevRect.bottom + 10);
+        lineX = prevRect.left;
+        lineW = prevRect.width;
+    }
+
+    dom.dashboardMain.setAttribute('data-drop', 'true');
+    dom.dashboardMain.style.setProperty('--drop-x', `${lineX}px`);
+    dom.dashboardMain.style.setProperty('--drop-y', `${lineY}px`);
+    dom.dashboardMain.style.setProperty('--drop-w', `${lineW}px`);
+
+    const refNode = nextTile || getTileFooterAnchor();
+    return { dropIndex, isNoOp: false, refNode };
+}
+
+function updateDragPosition() {
+    if (!activeDrag) return;
+    const { tile, startClientY, startScrollY, lastClientY } = activeDrag;
+    const dy = (lastClientY - startClientY) + (window.scrollY - startScrollY);
+    tile.style.translate = `0px ${dy}px`;
+    activeDrag.dropInfo = findTileDropSpot(lastClientY, tile);
+}
+
+function stopDragAutoScroll() {
+    if (activeDrag && activeDrag.rafId) {
+        cancelAnimationFrame(activeDrag.rafId);
+        activeDrag.rafId = null;
+    }
+}
+
+function startDragAutoScroll() {
+    if (!activeDrag || activeDrag.rafId) return;
+    let lastTime = performance.now();
+
+    const step = (now) => {
+        if (!activeDrag) return;
+        const dt = Math.min(48, now - lastTime) / 1000;
+        lastTime = now;
+
+        const y = activeDrag.lastClientY;
+        const edgeZone = 90;
+        let speed = 0;
+
+        if (y < edgeZone) {
+            const factor = Math.min(2, (edgeZone - y) / edgeZone);
+            speed = -factor * 680;
+        } else if (y > window.innerHeight - edgeZone) {
+            const factor = Math.min(2, (y - (window.innerHeight - edgeZone)) / edgeZone);
+            speed = factor * 680;
+        }
+
+        if (speed !== 0) {
+            const before = window.scrollY;
+            window.scrollBy(0, speed * dt);
+            if (window.scrollY !== before) {
+                updateDragPosition();
+            }
+        }
+        activeDrag.rafId = requestAnimationFrame(step);
+    };
+
+    activeDrag.rafId = requestAnimationFrame(step);
+}
+
+function finishPointerDrag(cancelled = false) {
+    if (!activeDrag) return;
+    const drag = activeDrag;
+    activeDrag = null;
+    stopDragAutoScroll();
+    clearDropMarker();
+    document.documentElement.classList.remove('is-dragging-tile');
+
+    const { tile, handle, pointerId, dropInfo } = drag;
+    try {
+        if (handle.hasPointerCapture(pointerId)) {
+            handle.releasePointerCapture(pointerId);
+        }
+    } catch (e) {}
+
+    document.removeEventListener('pointermove', onTilePointerMove);
+    document.removeEventListener('pointerup', onTilePointerUp);
+    document.removeEventListener('pointercancel', onTilePointerCancel);
+    document.removeEventListener('keydown', onTileDragKeyCancel);
+
+    const releasedRect = tile.getBoundingClientRect();
+    const tiles = getTileElements();
+    const oldRects = new Map();
+    if (!prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            if (el !== tile) {
+                el.getAnimations().forEach((a) => a.finish());
+                oldRects.set(el, el.getBoundingClientRect());
+            }
+        });
+    }
+
+    tile.style.translate = '';
+
+    let moved = false;
+    if (!cancelled && dropInfo && !dropInfo.isNoOp) {
+        moveNodeBefore(dom.dashboardMain, tile, dropInfo.refNode);
+        const newOrder = getTileOrderFromDOM();
+        saveTileOrder(newOrder, true);
+        updateTileMoveButtonStates();
+        moved = true;
+
+        const label = tile.getAttribute('data-tile-label') || 'Kachel';
+        const pos = getTileElements().indexOf(tile) + 1;
+        announceTileMove(`${label} auf Position ${pos} von ${tiles.length} verschoben.`);
+    } else if (cancelled) {
+        const label = tile.getAttribute('data-tile-label') || 'Kachel';
+        announceTileMove(`Verschieben von ${label} abgebrochen.`);
+    }
+
+    const finalRect = tile.getBoundingClientRect();
+    const deltaY = releasedRect.top - finalRect.top;
+
+    if (!prefersReducedMotion() && Math.abs(deltaY) > 0.5) {
+        const anim = tile.animate(
+            [{ translate: `0px ${deltaY}px` }, { translate: '0px 0px' }],
+            { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+        anim.onfinish = () => {
+            if (!activeDrag || activeDrag.tile !== tile) {
+                tile.classList.remove('is-dragging');
+            }
+        };
+    } else {
+        tile.classList.remove('is-dragging');
+    }
+
+    if (moved && !prefersReducedMotion()) {
+        tiles.forEach((el) => {
+            if (el === tile) return;
+            const oldRect = oldRects.get(el);
+            if (!oldRect) return;
+            const newRect = el.getBoundingClientRect();
+            const dy = oldRect.top - newRect.top;
+            if (Math.abs(dy) > 0.5) {
+                el.animate(
+                    [{ translate: `0px ${dy}px` }, { translate: '0px 0px' }],
+                    { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                );
+            }
+        });
+    }
+}
+
+function onTilePointerMove(e) {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    activeDrag.lastClientY = e.clientY;
+    updateDragPosition();
+}
+
+function onTilePointerUp(e) {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    finishPointerDrag(false);
+}
+
+function onTilePointerCancel(e) {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    finishPointerDrag(true);
+}
+
+function onTileDragKeyCancel(e) {
+    if (e.key === 'Escape' && activeDrag) {
+        e.preventDefault();
+        finishPointerDrag(true);
+    }
+}
+
+if (dom.dashboardMain) {
+    // Explicit Up / Down buttons inside each tile
+    dom.dashboardMain.addEventListener('click', (e) => {
+        const moveBtn = e.target.closest('.tile-move-btn');
+        if (!moveBtn || moveBtn.disabled) return;
+        const tile = moveBtn.closest('.tile-card');
+        if (!tile) return;
+        const isUp = moveBtn.classList.contains('tile-move-up');
+        moveTileByOffset(tile, isUp ? -1 : 1, isUp ? '.tile-move-up' : '.tile-move-down');
+    });
+
+    // Pointer drag start on dedicated drag handle
+    dom.dashboardMain.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('.tile-drag-handle');
+        if (!handle || e.button !== 0 || activeDrag) return;
+        const tile = handle.closest('.tile-card');
+        if (!tile) return;
+
+        releaseGrabbedTile(false);
+        e.preventDefault();
+        tile.getAnimations().forEach((a) => a.finish());
+
+        activeDrag = {
+            tile,
+            handle,
+            pointerId: e.pointerId,
+            startClientY: e.clientY,
+            lastClientY: e.clientY,
+            startScrollY: window.scrollY,
+            dropInfo: null,
+            rafId: null
+        };
+
+        try {
+            handle.setPointerCapture(e.pointerId);
+        } catch (err) {}
+
+        tile.classList.add('is-dragging');
+        document.documentElement.classList.add('is-dragging-tile');
+
+        document.addEventListener('pointermove', onTilePointerMove);
+        document.addEventListener('pointerup', onTilePointerUp);
+        document.addEventListener('pointercancel', onTilePointerCancel);
+        document.addEventListener('keydown', onTileDragKeyCancel);
+
+        updateDragPosition();
+        startDragAutoScroll();
+    });
+
+    dom.dashboardMain.addEventListener('lostpointercapture', (e) => {
+        if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+        finishPointerDrag(true);
+    });
+
+    // Keyboard grab-move-drop mode on drag handle
+    dom.dashboardMain.addEventListener('keydown', (e) => {
+        const handle = e.target.closest('.tile-drag-handle');
+        if (!handle) return;
+        const tile = handle.closest('.tile-card');
+        if (!tile) return;
+
+        if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault();
+            if (grabbedTile === tile) {
+                releaseGrabbedTile(true);
+            } else {
+                releaseGrabbedTile(false);
+                grabbedTile = tile;
+                grabbedOriginalIndex = getTileElements().indexOf(tile);
+                handle.setAttribute('aria-pressed', 'true');
+                tile.classList.add('is-grabbed');
+                const label = tile.getAttribute('data-tile-label') || 'Kachel';
+                announceTileMove(`${label} aufgenommen (Position ${grabbedOriginalIndex + 1}). Pfeiltasten hoch/runter zum Verschieben, Leertaste zum Ablegen, Escape zum Abbrechen.`);
+            }
+            return;
+        }
+
+        if (grabbedTile !== tile) return;
+
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            moveTileByOffset(tile, -1, '.tile-drag-handle');
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            moveTileByOffset(tile, 1, '.tile-drag-handle');
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            const currentIdx = getTileElements().indexOf(tile);
+            if (grabbedOriginalIndex >= 0 && currentIdx !== grabbedOriginalIndex) {
+                moveTileByOffset(tile, grabbedOriginalIndex - currentIdx, '.tile-drag-handle');
+            }
+            const label = tile.getAttribute('data-tile-label') || 'Kachel';
+            releaseGrabbedTile(false);
+            announceTileMove(`Verschieben von ${label} abgebrochen.`);
+        }
+    });
+
+    dom.dashboardMain.addEventListener('focusout', (e) => {
+        if (ignoringBlurDuringMove || !grabbedTile) return;
+        const handle = e.target.closest('.tile-drag-handle');
+        if (handle && grabbedTile.contains(handle)) {
+            releaseGrabbedTile(true);
+        }
+    });
+}
+
+if (dom.toggleLayoutEditBtn) {
+    dom.toggleLayoutEditBtn.addEventListener('click', () => {
+        closeSidebar();
+        const nextState = !document.body.classList.contains('layout-edit-mode');
+        setLayoutEditMode(nextState);
+        if (nextState && dom.layoutEditBanner) {
+            dom.layoutEditBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    });
+}
+
+if (dom.doneLayoutEditBtn) {
+    dom.doneLayoutEditBtn.addEventListener('click', () => {
+        releaseGrabbedTile(false);
+        setLayoutEditMode(false);
+        if (typeof showToast === 'function') showToast('Kachel-Reihenfolge gespeichert');
+    });
+}
+
+if (dom.resetTileOrderBtn) {
+    dom.resetTileOrderBtn.addEventListener('click', () => {
+        applyTileOrderToDOM(DEFAULT_TILE_ORDER, true);
+        saveTileOrder(DEFAULT_TILE_ORDER, true);
+        announceTileMove('Standard-Reihenfolge wiederhergestellt.');
+        if (typeof showToast === 'function') showToast('Standard-Reihenfolge wiederhergestellt');
+    });
+}
+
+loadInitialTileOrder();
 
 // Initiale Sitzungsprüfung beim Laden der Seite
 (async function initSession() {
