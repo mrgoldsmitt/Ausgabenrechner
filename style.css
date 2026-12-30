@@ -205,7 +205,7 @@ h1 {
 
 .card {
     background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: none;
     border-radius: var(--border-radius);
     padding: var(--spacing-lg);
     margin-bottom: var(--spacing-lg);
@@ -217,7 +217,6 @@ h1 {
     flex-direction: column;
     gap: var(--spacing-lg);
     background: linear-gradient(135deg, var(--color-surface) 0%, var(--color-dashboard-grad) 100%);
-    border-left: 5px solid var(--color-primary);
 }
 
 .dashboard-values {
@@ -645,6 +644,91 @@ button:active, .file-upload-label:active {
     padding: var(--spacing-md);
 }
 
+/* Collapsible Category Groups */
+.expenses-section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: var(--spacing-md);
+}
+
+.expenses-section-header h3 {
+    margin-bottom: 0;
+}
+
+.category-collapse-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+.category-group-header {
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-border);
+    list-style: none;
+}
+
+.category-group-header:first-child {
+    margin-top: 0;
+}
+
+.category-toggle-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.25rem;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-primary);
+    font-family: inherit;
+    font-size: 1.08rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.category-toggle-btn:hover {
+    background-color: var(--color-primary-tint);
+}
+
+.category-toggle-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+}
+
+.category-chevron {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+    margin-right: 0 !important;
+    transition: transform 0.2s ease;
+}
+
+.category-toggle-btn[aria-expanded="false"] .category-chevron {
+    transform: rotate(-90deg);
+}
+
+.category-count {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+}
+
+.category-total {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
 /* Data Management */
 .data-management .actions {
     display: flex;
@@ -949,13 +1033,21 @@ button:active, .file-upload-label:active {
 
 .sidebar-card {
     background-color: var(--color-surface-elevated);
-    border: 1px solid var(--color-border);
+    border: none;
     border-radius: var(--border-radius);
     padding: 1rem;
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
     box-shadow: var(--shadow-soft);
+}
+
+.sidebar-tool-btn {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    text-align: left;
 }
 
 .sidebar-status-desc {
@@ -1175,7 +1267,7 @@ button:active, .file-upload-label:active {
     justify-content: space-between;
     align-items: center;
     background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: none;
     border-radius: var(--border-radius);
     padding: 0.75rem 1.25rem;
     margin-bottom: var(--spacing-sm);
@@ -1190,7 +1282,7 @@ button:active, .file-upload-label:active {
     justify-content: space-between;
     align-items: center;
     background-color: var(--color-surface-elevated);
-    border: 1px solid var(--color-border);
+    border: none;
     border-radius: var(--border-radius);
     padding: 0.65rem 1.25rem;
     margin-bottom: var(--spacing-lg);
@@ -1369,7 +1461,7 @@ button:active, .file-upload-label:active {
 .modal-card {
     background-color: var(--color-card-bg);
     border-radius: var(--border-radius);
-    border: 1px solid var(--color-border);
+    border: none;
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
     max-width: 460px;
     width: 100%;
@@ -1482,7 +1574,7 @@ button:active, .file-upload-label:active {
 
 .crypto-notice {
     background-color: var(--color-surface);
-    border-left: 4px solid var(--color-primary);
+    border-left: none;
     padding: 0.8rem 1rem;
     border-radius: 8px;
     font-size: 0.8rem;
@@ -1515,8 +1607,8 @@ button:active, .file-upload-label:active {
 /* Toast Notification */
 .app-toast {
     position: fixed;
-    bottom: 2rem;
-    right: 2rem;
+    bottom: 1.75rem;
+    right: 6rem;
     background: var(--color-toast-bg);
     color: var(--color-toast-text);
     padding: 0.8rem 1.25rem;
@@ -1534,6 +1626,209 @@ button:active, .file-upload-label:active {
 .app-toast.visible {
     opacity: 1;
     transform: translateY(0);
+}
+
+/* ===== Native Dialog Modals ===== */
+dialog.app-dialog {
+    border: none;
+    padding: 1rem;
+    background: transparent;
+    max-width: 100%;
+    max-height: 100dvh;
+    width: 100%;
+    margin: auto;
+    color: inherit;
+    overflow: visible;
+}
+
+dialog.app-dialog[open] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+dialog.app-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+    background-color: var(--color-backdrop);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.dialog-title {
+    font-size: 1.4rem;
+    margin-bottom: 0.25rem;
+    color: var(--color-primary);
+    text-align: left;
+    padding: 0;
+}
+
+.dialog-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+.dialog-actions > button {
+    flex: 1;
+}
+
+.dialog-actions-end {
+    margin-top: 1.25rem;
+    justify-content: flex-end;
+}
+
+.dialog-actions-end > button {
+    flex: 0 0 auto;
+    min-width: 120px;
+}
+
+.data-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.data-modal-actions .btn-block {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+/* ===== Floating Action Button (FAB) & Pop-up Menu ===== */
+.fab-container {
+    position: fixed;
+    right: max(1.5rem, env(safe-area-inset-right));
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    z-index: 9500;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.75rem;
+}
+
+.fab-main-btn {
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    border-radius: 50%;
+    border: none;
+    background-color: var(--color-primary);
+    color: var(--color-primary-contrast);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.fab-main-btn:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.fab-main-btn:active {
+    transform: scale(0.95);
+}
+
+.fab-plus-icon {
+    width: 26px;
+    height: 26px;
+    margin-right: 0 !important;
+    stroke-width: 2.5;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fab-main-btn[aria-expanded="true"] .fab-plus-icon {
+    transform: rotate(45deg);
+}
+
+.fab-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 220px;
+    padding: 0.45rem;
+    background-color: var(--color-card-bg);
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow-popover);
+    transform-origin: bottom right;
+    animation: fabMenuIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.fab-menu[hidden] {
+    display: none;
+}
+
+@keyframes fabMenuIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.fab-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: none;
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--color-text-main);
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fab-menu-item:hover,
+.fab-menu-item:focus-visible {
+    background-color: var(--color-primary-tint);
+    color: var(--color-primary);
+    outline: none;
+}
+
+.fab-menu-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.fab-menu-icon svg.svg-icon {
+    margin-right: 0;
+}
+
+.fab-menu-icon-income {
+    background-color: var(--color-success-bg);
+    color: var(--color-success-text);
+}
+
+.fab-menu-icon-expense {
+    background-color: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+
+.fab-menu-label {
+    white-space: nowrap;
 }
 
 /* ===== Druck / PDF-Export ===== */
@@ -1579,13 +1874,17 @@ button:active, .file-upload-label:active {
     .scenario-bar,
     .form-column,
     .data-management,
+    .fab-container,
+    dialog.app-dialog,
     .app-footer {
         display: none !important;
     }
     
     /* Bearbeitungs-Buttons und Inline-Änderungsfenster ausblenden */
     .expense-actions button,
-    .inline-edit-popover {
+    .inline-edit-popover,
+    .category-collapse-controls,
+    .category-chevron {
         display: none !important;
     }
     
@@ -1648,6 +1947,16 @@ button:active, .file-upload-label:active {
     .modal-card {
         padding: 1.25rem 1rem 2.5rem 1rem;
         max-height: calc(100dvh - 1.5rem);
+    }
+    .fab-container {
+        right: max(1rem, env(safe-area-inset-right));
+        bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+    .app-toast {
+        right: 1rem;
+        left: 1rem;
+        bottom: 5.5rem;
+        text-align: center;
     }
 }
 

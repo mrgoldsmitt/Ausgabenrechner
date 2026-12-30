@@ -44,8 +44,8 @@
             if (meta) meta.setAttribute('content', metaColors[t] || '#ff8c00');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.7.0">
-    <link rel="stylesheet" href="themes.css?v=1.7.0">
+    <link rel="stylesheet" href="style.css?v=1.8.0">
+    <link rel="stylesheet" href="themes.css?v=1.8.0">
 </head>
 <body>
     <div class="app-container" id="exportContainer">
@@ -103,6 +103,20 @@
                         </div>
                     </div>
                 </div>
+                <!-- Sektion: Werkzeuge & Daten -->
+                <div class="sidebar-section">
+                    <h3 class="sidebar-section-title"><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Werkzeuge &amp; Daten</h3>
+                    <div class="sidebar-card sidebar-tools-card">
+                        <button type="button" id="openCategoriesModalBtn" class="btn-secondary btn-sm btn-block sidebar-tool-btn">
+                            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+                            <span>Kategorien verwalten</span>
+                        </button>
+                        <button type="button" id="openDataModalBtn" class="btn-secondary btn-sm btn-block sidebar-tool-btn">
+                            <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            <span>Export &amp; Import</span>
+                        </button>
+                    </div>
+                </div>
                 <!-- Sektion: Design / Theme -->
                 <div class="sidebar-section">
                     <h3 class="sidebar-section-title"><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Design &amp; Theme</h3>
@@ -147,7 +161,7 @@
                 <div class="sidebar-section sidebar-bottom-links">
                     <a href="/changelog" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Changelog</span>
-                        <span class="version-tag">v1.7.0</span>
+                        <span class="version-tag">v1.8.0</span>
                     </a>
                     <a href="/impressum" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Impressum & Datenschutz</span>
@@ -201,57 +215,14 @@
                 </div>
             </section>
 
-            <div class="grid-container">
-                <!-- Daten & Visualisierung -->
-                <div class="column chart-column">
-                    <!-- Diagramm -->
-                    <section class="card chart-card">
-                        <h3>Ausgabenverteilung</h3>
-                        <div class="chart-container">
-                            <canvas id="expensesChart"></canvas>
-                        </div>
-                        <div id="chartBreakdown" class="chart-breakdown"></div>
-                    </section>
+            <!-- Ausgabenverteilung -->
+            <section class="card chart-card">
+                <h3>Ausgabenverteilung</h3>
+                <div class="chart-container">
+                    <canvas id="expensesChart"></canvas>
                 </div>
-
-                <!-- Verwaltung & Eingabe -->
-                <div class="column form-column">
-                    <!-- Einnahmenerfassung -->
-                    <section class="card">
-                        <h3>Einnahme erfassen</h3>
-                        <form id="incomeForm" class="form-group-vertical">
-                            <input type="text" id="incomeName" placeholder="Beschreibung (z.B. Gehalt)" required>
-                            <input type="number" id="incomeAmount" placeholder="Betrag (€)" step="0.01" min="0.01" required>
-                            <button type="submit" class="btn-primary" style="background-color: var(--color-secondary);">Einnahme speichern</button>
-                        </form>
-                    </section>
-
-                    <!-- Kategorienverwaltung -->
-                    <section class="card">
-                        <h3>Kategorien</h3>
-                        <form id="categoryForm" class="form-group">
-                            <input type="text" id="newCategoryName" placeholder="Neue Kategorie (z.B. Miete)" required>
-                            <button type="submit" class="btn-primary">Hinzufügen</button>
-                        </form>
-                        <div id="categoryListContainer" class="tag-list"></div>
-                    </section>
-
-                    <!-- Ausgabenerfassung -->
-                    <section class="card">
-                        <h3>Ausgabe erfassen</h3>
-                        <form id="expenseForm" class="form-group-vertical">
-                            <input type="text" id="expenseName" placeholder="Beschreibung (z.B. Strom)" required>
-                            <div class="row">
-                                <input type="number" id="expenseAmount" placeholder="Betrag (€)" step="0.01" min="0.01" required>
-                                <select id="expenseCategory" required>
-                                    <option value="" disabled selected>Kategorie wählen</option>
-                                </select>
-                            </div>
-                            <button type="submit" class="btn-primary">Ausgabe speichern</button>
-                        </form>
-                    </section>
-                </div>
-            </div>
+                <div id="chartBreakdown" class="chart-breakdown"></div>
+            </section>
 
             <!-- Einnahmenliste -->
             <section class="card incomes-list-section">
@@ -264,7 +235,13 @@
 
             <!-- Ausgabenliste -->
             <section class="card expenses-list-section">
-                <h3>Alle Ausgaben</h3>
+                <div class="expenses-section-header">
+                    <h3>Alle Ausgaben</h3>
+                    <div id="categoryCollapseControls" class="category-collapse-controls" data-html2pdf-ignore>
+                        <button type="button" id="expandAllCategoriesBtn" class="btn-xs">Alle ausklappen</button>
+                        <button type="button" id="collapseAllCategoriesBtn" class="btn-xs">Alle einklappen</button>
+                    </div>
+                </div>
                 <div style="display: flex; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); flex-wrap: wrap;">
                     <input type="text" id="expenseSearch" placeholder="Ausgaben durchsuchen..." style="flex: 2; margin-bottom: 0; min-width: 200px;">
                     <select id="expenseSort" style="flex: 1; margin-bottom: 0; min-width: 200px;">
@@ -286,23 +263,9 @@
                 <div id="emptyExpensesMsg" class="empty-msg">Noch keine Ausgaben erfasst.</div>
             </section>
 
-            <!-- Daten-Management (XML) -->
-            <!-- Daten-Management (XML) -->
-            <section class="card data-management" data-html2pdf-ignore>
-                <h3>Daten & Export</h3>
-                <div class="actions">
-                    <button id="exportPdfBtn" class="btn-primary" style="margin-right: 1rem;">Drucken / Als PDF speichern</button>
-                    <button id="exportBtn" class="btn-secondary"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg> Exportieren (.xml)</button>
-                    <label for="importInput" class="btn-secondary file-upload-label">
-                        Importieren (.xml)
-                        <input type="file" id="importInput" accept=".xml">
-                    </label>
-                </div>
-            </section>
-
             <footer class="app-footer">
                 <a href="/changelog" class="footer-link">Changelog</a>
-                <span class="footer-version">v1.7.0</span>
+                <span class="footer-version">v1.8.0</span>
                 <a href="/impressum" class="footer-link">Impressum &amp; Datenschutz</a>
             </footer>
         </main>
@@ -457,10 +420,134 @@
         </div>
     </div>
 
+    <!-- Modal: Einnahme hinzufügen -->
+    <dialog id="incomeModal" class="app-dialog" aria-labelledby="incomeModalTitle" closedby="any" data-html2pdf-ignore>
+        <div class="modal-card">
+            <button type="button" class="modal-close-btn" data-dialog-close aria-label="Schließen">&times;</button>
+            <div class="modal-header">
+                <h1 id="incomeModalTitle" class="dialog-title">Einnahme hinzufügen</h1>
+                <p>Tragen Sie eine neue Einnahme mit Beschreibung und Betrag ein.</p>
+            </div>
+            <form id="incomeForm" class="auth-form">
+                <label>
+                    Beschreibung
+                    <input type="text" id="incomeName" placeholder="z.B. Gehalt" required autofocus autocomplete="off">
+                </label>
+                <label>
+                    Betrag (€)
+                    <input type="number" id="incomeAmount" placeholder="0.00" step="0.01" min="0.01" required>
+                </label>
+                <div class="dialog-actions">
+                    <button type="button" class="btn-secondary" data-dialog-close>Abbrechen</button>
+                    <button type="submit" class="btn-primary">Einnahme speichern</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Modal: Ausgabe hinzufügen -->
+    <dialog id="expenseModal" class="app-dialog" aria-labelledby="expenseModalTitle" closedby="any" data-html2pdf-ignore>
+        <div class="modal-card">
+            <button type="button" class="modal-close-btn" data-dialog-close aria-label="Schließen">&times;</button>
+            <div class="modal-header">
+                <h1 id="expenseModalTitle" class="dialog-title">Ausgabe hinzufügen</h1>
+                <p>Tragen Sie eine neue Ausgabe mit Betrag und Kategorie ein.</p>
+            </div>
+            <form id="expenseForm" class="auth-form">
+                <label>
+                    Beschreibung
+                    <input type="text" id="expenseName" placeholder="z.B. Strom" required autofocus autocomplete="off">
+                </label>
+                <div class="row">
+                    <label>
+                        Betrag (€)
+                        <input type="number" id="expenseAmount" placeholder="0.00" step="0.01" min="0.01" required>
+                    </label>
+                    <label>
+                        Kategorie
+                        <select id="expenseCategory" required>
+                            <option value="" disabled selected>Kategorie wählen</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="dialog-actions">
+                    <button type="button" class="btn-secondary" data-dialog-close>Abbrechen</button>
+                    <button type="submit" class="btn-primary">Ausgabe speichern</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Modal: Kategorien verwalten -->
+    <dialog id="categoriesModal" class="app-dialog" aria-labelledby="categoriesModalTitle" closedby="any" data-html2pdf-ignore>
+        <div class="modal-card">
+            <button type="button" class="modal-close-btn" data-dialog-close aria-label="Schließen">&times;</button>
+            <div class="modal-header">
+                <h1 id="categoriesModalTitle" class="dialog-title">Kategorien verwalten</h1>
+                <p>Legen Sie neue Kategorien an, um Ihre Ausgaben übersichtlich zu sortieren.</p>
+            </div>
+            <form id="categoryForm" class="form-group">
+                <input type="text" id="newCategoryName" placeholder="Neue Kategorie (z.B. Miete)" required autofocus autocomplete="off">
+                <button type="submit" class="btn-primary">Hinzufügen</button>
+            </form>
+            <div id="categoryListContainer" class="tag-list"></div>
+            <div class="dialog-actions dialog-actions-end">
+                <button type="button" class="btn-secondary" data-dialog-close>Fertig</button>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Modal: Export & Import -->
+    <dialog id="dataModal" class="app-dialog" aria-labelledby="dataModalTitle" closedby="any" data-html2pdf-ignore>
+        <div class="modal-card">
+            <button type="button" class="modal-close-btn" data-dialog-close aria-label="Schließen">&times;</button>
+            <div class="modal-header">
+                <h1 id="dataModalTitle" class="dialog-title">Export &amp; Import</h1>
+                <p>Sichern Sie Ihre Daten als PDF oder XML-Datei oder importieren Sie ein bestehendes Backup.</p>
+            </div>
+            <div class="data-modal-actions">
+                <button type="button" id="exportPdfBtn" class="btn-primary btn-block" autofocus>
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                    Drucken / Als PDF speichern
+                </button>
+                <button type="button" id="exportBtn" class="btn-secondary btn-block">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    Exportieren (.xml)
+                </button>
+                <label for="importInput" class="btn-secondary file-upload-label btn-block">
+                    <svg class="svg-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    Importieren (.xml)
+                    <input type="file" id="importInput" accept=".xml">
+                </label>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Floating Action Button (FAB) & Quick-Add Pop-up -->
+    <div class="fab-container" id="fabContainer" data-html2pdf-ignore>
+        <div id="fabMenu" class="fab-menu" role="menu" aria-label="Eintrag hinzufügen" hidden>
+            <button type="button" id="fabAddIncomeBtn" class="fab-menu-item" role="menuitem">
+                <span class="fab-menu-icon fab-menu-icon-income" aria-hidden="true">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>
+                </span>
+                <span class="fab-menu-label">Einnahme hinzufügen</span>
+            </button>
+            <button type="button" id="fabAddExpenseBtn" class="fab-menu-item" role="menuitem">
+                <span class="fab-menu-icon fab-menu-icon-expense" aria-hidden="true">
+                    <svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                </span>
+                <span class="fab-menu-label">Ausgabe hinzufügen</span>
+            </button>
+        </div>
+        <button type="button" id="fabMainBtn" class="fab-main-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="fabMenu" aria-label="Einnahme oder Ausgabe hinzufügen" title="Einnahme oder Ausgabe hinzufügen">
+            <svg class="svg-icon fab-plus-icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+    </div>
+
     <!-- Toast Notification -->
     <div id="appToast" class="app-toast"></div>
 
-    <script src="crypto-sync.js?v=1.7.0"></script>
-    <script src="app.js?v=1.7.0"></script>
+    <script src="crypto-sync.js?v=1.8.0"></script>
+    <script src="app.js?v=1.8.0"></script>
 </body>
 </html>

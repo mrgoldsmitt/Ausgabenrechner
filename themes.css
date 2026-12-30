@@ -213,7 +213,7 @@ body[data-theme="gray"] {
     --color-chart-grid: rgba(71, 71, 71, 0.12);
     --color-income-bar: rgb(71, 71, 71);
     --color-expense-bar: rgb(150, 150, 150);
-    --shadow-soft: none;
+    --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.06);
     --shadow-popover: 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 

@@ -139,10 +139,26 @@ const dom = {
     emptyExpensesMsg: document.getElementById('emptyExpensesMsg'),
     expenseSearch: document.getElementById('expenseSearch'),
     expenseSort: document.getElementById('expenseSort'),
+    categoryCollapseControls: document.getElementById('categoryCollapseControls'),
+    expandAllCategoriesBtn: document.getElementById('expandAllCategoriesBtn'),
+    collapseAllCategoriesBtn: document.getElementById('collapseAllCategoriesBtn'),
     
     exportBtn: document.getElementById('exportBtn'),
     exportPdfBtn: document.getElementById('exportPdfBtn'),
     importInput: document.getElementById('importInput'),
+
+    openCategoriesModalBtn: document.getElementById('openCategoriesModalBtn'),
+    openDataModalBtn: document.getElementById('openDataModalBtn'),
+    incomeModal: document.getElementById('incomeModal'),
+    expenseModal: document.getElementById('expenseModal'),
+    categoriesModal: document.getElementById('categoriesModal'),
+    dataModal: document.getElementById('dataModal'),
+
+    fabContainer: document.getElementById('fabContainer'),
+    fabMainBtn: document.getElementById('fabMainBtn'),
+    fabMenu: document.getElementById('fabMenu'),
+    fabAddIncomeBtn: document.getElementById('fabAddIncomeBtn'),
+    fabAddExpenseBtn: document.getElementById('fabAddExpenseBtn'),
     
     chartCanvas: document.getElementById('expensesChart'),
     comparisonChartCanvas: document.getElementById('comparisonChart'),
@@ -530,12 +546,17 @@ function render() {
     if (filteredExpenses.length === 0) {
         dom.emptyExpensesMsg.textContent = searchTerm ? 'Keine Ausgaben gefunden.' : 'Noch keine Ausgaben erfasst.';
         dom.emptyExpensesMsg.style.display = 'block';
+        if (dom.categoryCollapseControls) dom.categoryCollapseControls.style.display = 'none';
     } else {
         dom.emptyExpensesMsg.style.display = 'none';
         
         const sortMode = dom.expenseSort ? dom.expenseSort.value : 'group-category';
+        const isGrouped = sortMode.startsWith('group-');
+        if (dom.categoryCollapseControls) {
+            dom.categoryCollapseControls.style.display = isGrouped ? 'flex' : 'none';
+        }
         
-        if (sortMode.startsWith('group-')) {
+        if (isGrouped) {
             // Group expenses by category
             const groupedExpenses = {};
             filteredExpenses.forEach(exp => {
@@ -549,38 +570,57 @@ function render() {
             const sortedCategories = Object.keys(groupedExpenses).sort();
             
             sortedCategories.forEach(category => {
-                // Create category header
-                const headerLi = document.createElement('li');
-                headerLi.style.fontWeight = 'bold';
-                headerLi.style.fontSize = '1.1rem';
-                headerLi.style.marginTop = '1rem';
-                headerLi.style.marginBottom = '0.5rem';
-                headerLi.style.color = 'var(--color-primary)';
-                headerLi.style.borderBottom = '2px solid var(--color-border)';
-                
+                const isCollapsed = collapsedCategories.has(category);
                 // Sort expenses within category
                 let categoryExpenses = groupedExpenses[category];
                 
                 // Calculate category total
                 const categoryTotal = categoryExpenses.reduce((sum, exp) => sum + exp.amount, 0);
                 
-                headerLi.innerHTML = `
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span>${category}</span>
-                        <span>${formatCurrency(categoryTotal)}</span>
-                    </div>
-                `;
+                // Create collapsible category header (sum always remains visible)
+                const headerLi = document.createElement('li');
+                headerLi.className = 'category-group-header';
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = 'category-toggle-btn';
+                toggleBtn.setAttribute('data-category', category);
+                toggleBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+
+                const leftSpan = document.createElement('span');
+                leftSpan.className = 'category-toggle-left';
+                leftSpan.innerHTML = `<svg class="svg-icon category-chevron" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>`;
+
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = category;
+                leftSpan.appendChild(nameSpan);
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'category-count';
+                countSpan.textContent = `(${categoryExpenses.length})`;
+                leftSpan.appendChild(countSpan);
+
+                const totalSpan = document.createElement('span');
+                totalSpan.className = 'category-total';
+                totalSpan.textContent = formatCurrency(categoryTotal);
+
+                toggleBtn.appendChild(leftSpan);
+                toggleBtn.appendChild(totalSpan);
+                headerLi.appendChild(toggleBtn);
                 dom.expensesList.appendChild(headerLi);
+
                 if (sortMode === 'group-amount-desc') {
                     categoryExpenses.sort((a, b) => b.amount - a.amount);
                 } else if (sortMode === 'group-name-asc') {
                     categoryExpenses.sort((a, b) => a.name.localeCompare(b.name));
                 }
                 
-                // Add expenses for this category
-                categoryExpenses.forEach(exp => {
-                    dom.expensesList.appendChild(renderExpenseItem(exp, categories, true));
-                });
+                // Add expenses for this category only when expanded
+                if (!isCollapsed) {
+                    categoryExpenses.forEach(exp => {
+                        dom.expensesList.appendChild(renderExpenseItem(exp, categories, true));
+                    });
+                }
             });
         } else {
             // Flat list sorting
@@ -769,7 +809,124 @@ function renderChart(expenses, categories, totalExpenses) {
 
 // --- Event Listeners ---
 
-// Add Income (Formular ganz unten dient rein der Neuerfassung)
+// --- Dialog Helpers (Native <dialog>) ---
+function openDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+    } else {
+        dialog.setAttribute('open', '');
+    }
+}
+
+function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') {
+        if (dialog.open) dialog.close();
+    } else {
+        dialog.removeAttribute('open');
+    }
+}
+
+// --- FAB Quick-Add Pop-up ---
+function setFabMenuOpen(open, restoreFocus = false) {
+    if (!dom.fabMainBtn || !dom.fabMenu) return;
+    dom.fabMainBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    dom.fabMenu.hidden = !open;
+    if (open) {
+        const firstItem = dom.fabMenu.querySelector('.fab-menu-item');
+        if (firstItem) firstItem.focus();
+    } else if (restoreFocus) {
+        dom.fabMainBtn.focus();
+    }
+}
+
+if (dom.fabMainBtn && dom.fabMenu) {
+    dom.fabMainBtn.addEventListener('click', () => {
+        const isOpen = dom.fabMainBtn.getAttribute('aria-expanded') === 'true';
+        setFabMenuOpen(!isOpen);
+    });
+
+    if (dom.fabAddIncomeBtn) {
+        dom.fabAddIncomeBtn.addEventListener('click', () => {
+            setFabMenuOpen(false);
+            openDialog(dom.incomeModal);
+        });
+    }
+
+    if (dom.fabAddExpenseBtn) {
+        dom.fabAddExpenseBtn.addEventListener('click', () => {
+            setFabMenuOpen(false);
+            openDialog(dom.expenseModal);
+        });
+    }
+
+    // Arrow key navigation inside FAB menu
+    dom.fabMenu.addEventListener('keydown', (e) => {
+        const items = Array.from(dom.fabMenu.querySelectorAll('.fab-menu-item'));
+        const idx = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            items[(idx + 1) % items.length].focus();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            items[(idx - 1 + items.length) % items.length].focus();
+        } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setFabMenuOpen(false, true);
+        }
+    });
+
+    // Close FAB menu when clicking outside
+    document.addEventListener('click', (e) => {
+        if (dom.fabMainBtn.getAttribute('aria-expanded') !== 'true') return;
+        if (dom.fabContainer && !dom.fabContainer.contains(e.target)) {
+            setFabMenuOpen(false);
+        }
+    });
+}
+
+// Sidebar tool buttons opening dedicated modals
+if (dom.openCategoriesModalBtn) {
+    dom.openCategoriesModalBtn.addEventListener('click', () => {
+        closeSidebar();
+        openDialog(dom.categoriesModal);
+    });
+}
+
+if (dom.openDataModalBtn) {
+    dom.openDataModalBtn.addEventListener('click', () => {
+        closeSidebar();
+        openDialog(dom.dataModal);
+    });
+}
+
+// Close buttons inside native <dialog> modals
+document.querySelectorAll('dialog.app-dialog').forEach((dialog) => {
+    dialog.querySelectorAll('[data-dialog-close]').forEach((btn) => {
+        btn.addEventListener('click', () => closeDialog(dialog));
+    });
+});
+
+// Fallback light-dismiss for browsers without <dialog closedby="any">
+if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+    const isOutsideDialog = (e, dialog) => {
+        const card = dialog.querySelector('.modal-card') || dialog;
+        const r = card.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    document.querySelectorAll('dialog[closedby="any"]').forEach((dialog) => {
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => {
+            pressedOutside = isOutsideDialog(e, dialog);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+            if (pressedOutside && isOutsideDialog(e, dialog)) closeDialog(dialog);
+        });
+    });
+}
+
+// Add Income (über Modal)
 dom.incomeForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = dom.incomeName.value.trim();
@@ -780,6 +937,8 @@ dom.incomeForm.addEventListener('submit', (e) => {
         dom.incomeName.value = '';
         dom.incomeAmount.value = '';
         render();
+        closeDialog(dom.incomeModal);
+        if (typeof showToast === 'function') showToast('Einnahme gespeichert');
     }
 });
 
@@ -867,12 +1026,13 @@ dom.categoryForm.addEventListener('submit', (e) => {
         addCategoryXML(catName);
         dom.newCategoryName.value = '';
         render();
+        if (typeof showToast === 'function') showToast(`Kategorie „${catName}“ hinzugefügt`);
     } else if (getCategories().includes(catName)) {
         alert("Diese Kategorie existiert bereits.");
     }
 });
 
-// Add Expense (Formular ganz unten dient rein der Neuerfassung)
+// Add Expense (über Modal)
 dom.expenseForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = dom.expenseName.value.trim();
@@ -885,11 +1045,51 @@ dom.expenseForm.addEventListener('submit', (e) => {
         dom.expenseAmount.value = '';
         // keep category selected for quick multi-entry
         render();
+        closeDialog(dom.expenseModal);
+        if (typeof showToast === 'function') showToast('Ausgabe gespeichert');
     }
 });
 
-// Expenses: Klick-Steuerung (Löschen, Inline-Bearbeiten, Betrag/Name-Klick, Abbrechen)
+// --- Category Collapse State (all expanded by default) ---
+const collapsedCategories = new Set();
+
+if (dom.expandAllCategoriesBtn) {
+    dom.expandAllCategoriesBtn.addEventListener('click', () => {
+        collapsedCategories.clear();
+        render();
+    });
+}
+
+if (dom.collapseAllCategoriesBtn) {
+    dom.collapseAllCategoriesBtn.addEventListener('click', () => {
+        getExpenses().forEach(exp => collapsedCategories.add(exp.category));
+        editingExpenseId = null;
+        render();
+    });
+}
+
+// Expenses: Klick-Steuerung (Kategorie ein-/ausklappen, Löschen, Inline-Bearbeiten, Betrag/Name-Klick, Abbrechen)
 dom.expensesList.addEventListener('click', (e) => {
+    const toggleBtn = e.target.closest('.category-toggle-btn');
+    if (toggleBtn) {
+        const category = toggleBtn.getAttribute('data-category');
+        if (category !== null) {
+            if (collapsedCategories.has(category)) {
+                collapsedCategories.delete(category);
+            } else {
+                collapsedCategories.add(category);
+                if (editingExpenseId) {
+                    const editingNode = stateDoc.querySelector(`expense[id="${editingExpenseId}"] category`);
+                    if (editingNode && editingNode.textContent === category) {
+                        editingExpenseId = null;
+                    }
+                }
+            }
+            render();
+        }
+        return;
+    }
+
     const btn = e.target.closest('button');
     if (btn) {
         const id = btn.getAttribute('data-id');
@@ -970,12 +1170,15 @@ dom.expensesList.addEventListener('keydown', (e) => {
 // Export PDF – nutzt die native Druckfunktion des Browsers
 if (dom.exportPdfBtn) {
     dom.exportPdfBtn.addEventListener('click', () => {
+        closeDialog(dom.dataModal);
         // document.title wird vom Browser als Dateiname im "Als PDF speichern"-Dialog verwendet
         const originalTitle = document.title;
         document.title = getExportFilename('pdf').replace('.pdf', '');
-        window.print();
-        // Titel nach dem Drucken wiederherstellen
-        setTimeout(() => { document.title = originalTitle; }, 500);
+        setTimeout(() => {
+            window.print();
+            // Titel nach dem Drucken wiederherstellen
+            setTimeout(() => { document.title = originalTitle; }, 500);
+        }, 120);
     });
 }
 
@@ -1029,7 +1232,12 @@ dom.importInput.addEventListener('change', (e) => {
             // Overwrite state
             stateDoc = newDoc;
             render();
-            alert("Daten erfolgreich importiert!");
+            closeDialog(dom.dataModal);
+            if (typeof showToast === 'function') {
+                showToast("Daten erfolgreich importiert!");
+            } else {
+                alert("Daten erfolgreich importiert!");
+            }
             
         } catch (error) {
             alert("Fehler beim Importieren der Datei: " + error.message);
@@ -1650,6 +1858,7 @@ if (authDom.sidebarBackdrop) {
 // Close sidebar / modals / inline edit on Escape key
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        setFabMenuOpen(false);
         closeSidebar();
         if (authDom.authModal) authDom.authModal.classList.remove('active');
         if (authDom.newScenarioModal) authDom.newScenarioModal.classList.remove('active');
