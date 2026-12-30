@@ -93,6 +93,18 @@ async function sha256Hex(str) {
         .join("");
 }
 
+// Session-Token / Reset-Code gehasht in D1 speichern (verhindert Klartext-Leaks bei DB-Zugriff)
+async function hashSecretValue(value) {
+    return "sha256:" + await sha256Hex(`${value}:${SERVER_PEPPER}`);
+}
+
+// Kryptografisch sicherer 6-stelliger Reset-Code
+function generateResetCode() {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return String(100000 + (buf[0] % 900000));
+}
+
 // Server-Hash aus authHash und client_salt erzeugen
 async function computeServerHash(authHash, clientSalt) {
     return await sha256Hex(`${authHash}:${clientSalt}:${SERVER_PEPPER}`);
@@ -115,18 +127,19 @@ function getSessionToken(request) {
     return null;
 }
 
-// Nutzer anhand Session Token ermitteln
+// Nutzer anhand Session Token ermitteln (unterstützt gehashte + Legacy-Tokens)
 async function authenticateRequest(request, env) {
     const token = getSessionToken(request);
     if (!token) return null;
 
+    const hashedToken = await hashSecretValue(token);
     const now = Date.now();
     const row = await env.DB.prepare(`
         SELECT u.id, u.username, u.email, u.active_scenario_id, s.expires_at 
         FROM sessions s 
         JOIN users u ON s.user_id = u.id 
-        WHERE s.token = ? AND s.expires_at > ?
-    `).bind(token, now).first();
+        WHERE (s.token = ? OR s.token = ?) AND s.expires_at > ?
+    `).bind(hashedToken, token, now).first();
 
     if (!row) return null;
     return { 
@@ -288,14 +301,15 @@ export async function onRequest(context) {
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             `).bind(scenarioId, userId, "Standard-Szenario", payload, iv, now, now).run();
 
-            // Session anlegen (30 Tage)
+            // Session anlegen (30 Tage) - Token wird nur gehasht in D1 gespeichert
             const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+            const hashedToken = await hashSecretValue(token);
             const expiresAt = now + (30 * 24 * 60 * 60 * 1000);
 
             await env.DB.prepare(`
                 INSERT INTO sessions (token, user_id, expires_at)
                 VALUES (?, ?, ?)
-            `).bind(token, userId, expiresAt).run();
+            `).bind(hashedToken, userId, expiresAt).run();
 
             const isHttps = url.protocol === "https:";
             const cookieVal = `session=${token}; Path=/; Max-Age=2592000; SameSite=Lax${isHttps ? "; Secure" : ""}; HttpOnly`;
@@ -341,12 +355,13 @@ export async function onRequest(context) {
             const activeScId = await ensureActiveScenario(user.id, env);
 
             const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+            const hashedToken = await hashSecretValue(token);
             const expiresAt = now + (30 * 24 * 60 * 60 * 1000);
 
             await env.DB.prepare(`
                 INSERT INTO sessions (token, user_id, expires_at)
                 VALUES (?, ?, ?)
-            `).bind(token, user.id, expiresAt).run();
+            `).bind(hashedToken, user.id, expiresAt).run();
 
             const isHttps = url.protocol === "https:";
             const cookieVal = `session=${token}; Path=/; Max-Age=2592000; SameSite=Lax${isHttps ? "; Secure" : ""}; HttpOnly`;
@@ -365,7 +380,8 @@ export async function onRequest(context) {
         if (path === "/api/auth/logout" && method === "POST") {
             const token = getSessionToken(request);
             if (token) {
-                await env.DB.prepare(`DELETE FROM sessions WHERE token = ?`).bind(token).run();
+                const hashedToken = await hashSecretValue(token);
+                await env.DB.prepare(`DELETE FROM sessions WHERE token = ? OR token = ?`).bind(hashedToken, token).run();
             }
 
             return jsonResponse({ success: true }, 200, {
@@ -412,8 +428,9 @@ export async function onRequest(context) {
                 });
             }
 
-            // 6-stelligen Zahlencode generieren
-            const code = Math.floor(100000 + Math.random() * 900000).toString();
+            // Kryptografisch sicheren 6-stelligen Zahlencode generieren & gehasht speichern
+            const code = generateResetCode();
+            const hashedCode = await hashSecretValue(code);
             const resetId = crypto.randomUUID();
             const now = Date.now();
             const expiresAt = now + (15 * 60 * 1000); // 15 Minuten gültig
@@ -421,16 +438,11 @@ export async function onRequest(context) {
             await env.DB.prepare(`
                 INSERT INTO password_resets (id, user_id, email, code, expires_at, used, created_at)
                 VALUES (?, ?, ?, ?, ?, 0, ?)
-            `).bind(resetId, user.id, user.email, code, expiresAt, now).run();
-
-            // In Cloudflare Logs vermerken
-            console.log(`[PASSWORT-RESET] Code für ${user.email} (${user.username}): ${code}`);
+            `).bind(resetId, user.id, user.email, hashedCode, expiresAt, now).run();
 
             return jsonResponse({
                 success: true,
-                message: "Ein 6-stelliger Bestätigungscode wurde generiert.",
-                // In Entwicklungsumgebung geben wir den Code zusätzlich direkt zurück zur sofortigen Eingabe
-                debug_code: code
+                message: "Falls ein Konto mit dieser E-Mail existiert, wurde ein 6-stelliger Code generiert."
             });
         }
 
@@ -446,12 +458,13 @@ export async function onRequest(context) {
             }
 
             const now = Date.now();
+            const hashedCode = await hashSecretValue(cleanCode);
             const reset = await env.DB.prepare(`
                 SELECT r.id, r.user_id, u.client_salt, u.escrow_key, u.username 
                 FROM password_resets r
                 JOIN users u ON r.user_id = u.id
-                WHERE r.email = ? COLLATE NOCASE AND r.code = ? AND r.used = 0 AND r.expires_at > ?
-            `).bind(cleanEmail, cleanCode, now).first();
+                WHERE r.email = ? COLLATE NOCASE AND (r.code = ? OR r.code = ?) AND r.used = 0 AND r.expires_at > ?
+            `).bind(cleanEmail, hashedCode, cleanCode, now).first();
 
             if (!reset) {
                 return jsonResponse({ error: "Ungültiger oder abgelaufener Reset-Code." }, 400);
@@ -479,12 +492,13 @@ export async function onRequest(context) {
             }
 
             const now = Date.now();
+            const hashedCode = await hashSecretValue(cleanCode);
             const reset = await env.DB.prepare(`
                 SELECT r.id, r.user_id, u.username 
                 FROM password_resets r
                 JOIN users u ON r.user_id = u.id
-                WHERE r.email = ? COLLATE NOCASE AND r.code = ? AND r.used = 0 AND r.expires_at > ?
-            `).bind(cleanEmail, cleanCode, now).first();
+                WHERE r.email = ? COLLATE NOCASE AND (r.code = ? OR r.code = ?) AND r.used = 0 AND r.expires_at > ?
+            `).bind(cleanEmail, hashedCode, cleanCode, now).first();
 
             if (!reset) {
                 return jsonResponse({ error: "Ungültiger oder abgelaufener Reset-Code." }, 400);
@@ -503,14 +517,15 @@ export async function onRequest(context) {
             await env.DB.prepare(`UPDATE password_resets SET used = 1 WHERE id = ?`).bind(reset.id).run();
             await env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(reset.user_id).run();
 
-            // Neue Session anmelden
+            // Neue Session anmelden (Token nur gehasht speichern)
             const token = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+            const hashedToken = await hashSecretValue(token);
             const expiresAt = now + (30 * 24 * 60 * 60 * 1000);
 
             await env.DB.prepare(`
                 INSERT INTO sessions (token, user_id, expires_at)
                 VALUES (?, ?, ?)
-            `).bind(token, reset.user_id, expiresAt).run();
+            `).bind(hashedToken, reset.user_id, expiresAt).run();
 
             const isHttps = url.protocol === "https:";
             const cookieVal = `session=${token}; Path=/; Max-Age=2592000; SameSite=Lax${isHttps ? "; Secure" : ""}; HttpOnly`;

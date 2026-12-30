@@ -3,42 +3,96 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Projektinformation & Disclaimer – Ausgabenrechner</title>
+    <title>Impressum &amp; Datenschutz – Ausgabenrechner</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <meta name="theme-color" content="#0f172a">
+    <script>
+        (function () {
+            var metaColors = {
+                orange: '#ff8c00',
+                light: '#ffffff',
+                dark: '#00255e',
+                gray: '#f0f0f0',
+                'dark-gray': '#333333',
+                webuntis: '#f8fafc',
+                'mrgoldsmitt-light': '#f8f9fa',
+                'mrgoldsmitt-dark': '#000000'
+            };
+            var t = 'orange';
+            try {
+                var saved = localStorage.getItem('ausgabenrechner_theme');
+                if (saved && Object.prototype.hasOwnProperty.call(metaColors, saved)) t = saved;
+            } catch (e) {}
+            document.documentElement.setAttribute('data-theme', t);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', metaColors[t] || '#ff8c00');
+        })();
+    </script>
+    <link rel="stylesheet" href="/style.css?v=1.7.0">
+    <link rel="stylesheet" href="/themes.css?v=1.7.0">
 </head>
 <body>
     <div class="app-container">
         <header>
-            <h1>Projektinfo & Disclaimer</h1>
+            <h1>Impressum &amp; Datenschutz</h1>
         </header>
 
-        <main style="max-width: 720px; margin: 0 auto; display: block;">
-            <a href="index.html" class="footer-link" style="display: inline-block; margin-bottom: 2rem;">← Zurück zum Ausgabenrechner</a>
-            
+        <main style="max-width: 720px; margin: 0 auto; display: block; width: 100%;">
+            <a href="/" class="footer-link" style="display: inline-block; margin-bottom: 2rem;">← Zurück zum Ausgabenrechner</a>
+
             <section class="card">
-                <h3>Projektinformation</h3>
+                <h3>Projektinformation &amp; Impressum</h3>
                 <p>
-                    <strong>Open-Source-Projekt Ausgabenrechner</strong><br><br>
-                    Dieses Tool ist ein privates Projekt zur übersichtlichen Erfassung und Berechnung von Einnahmen, Ausgaben und Haushaltsbudgets.<br><br>
-                    <strong>Datenschutz & Zero-Knowledge:</strong> Sämtliche Daten werden direkt im Browser per AES-256-GCM verschlüsselt, bevor sie in der Datenbank abgelegt werden. Es erfolgt keine unverschlüsselte Übertragung oder Weitergabe von Finanzdaten.
+                    <strong>Privates Open-Source-Projekt: Ausgabenrechner</strong><br><br>
+                    Diese Webanwendung (PWA) ist ein privates Projekt zur übersichtlichen Erfassung und Berechnung persönlicher Einnahmen, Ausgaben und Haushaltsbudgets. Es besteht keine kommerzielle Gewinnerzielungsabsicht.<br><br>
+                    Bei Fragen oder Hinweisen kann Kontakt über das zugehörige GitHub-Repository aufgenommen werden:
+                    <a href="https://github.com/mrgoldsmitt/Ausgabenrechner" target="_blank" rel="noopener noreferrer" class="footer-link">github.com/mrgoldsmitt/Ausgabenrechner</a>
                 </p>
             </section>
 
             <section class="card">
-                <h3>Disclaimer (Haftungsausschluss)</h3>
+                <h3>Datenschutz &amp; Ende-zu-Ende-Verschlüsselung (Zero-Knowledge)</h3>
                 <p>
-                    <strong>Haftung für Inhalte und Funktionen</strong><br>
+                    <strong>1. Finanzdaten &amp; Szenarionamen (AES-256-GCM):</strong><br>
+                    Sämtliche Finanzdaten (Einnahmen, Ausgaben, Kategorien, Beträge, Untertitel) sowie ab Version 1.7.0 auch alle <strong>Szenarionamen</strong> werden ausschließlich lokal in Ihrem Browser mit Ihrem persönlichen VaultKey per <strong>AES-256-GCM</strong> verschlüsselt, bevor sie an den Server übertragen werden. Der Server speichert nur unlesbare Chiffretexte.
+                </p>
+                <p style="margin-top: 0.75rem;">
+                    <strong>2. Passwort &amp; Schlüsselableitung:</strong><br>
+                    Aus Ihrem Passwort werden im Browser mittels <strong>PBKDF2 (SHA-256, 100.000 Iterationen)</strong> zwei getrennte Schlüssel abgeleitet: ein Authentifizierungs-Hash für den Login und ein Schlüssel zum Entpacken Ihres VaultKeys. Ihr Klartext-Passwort verlässt zu keinem Zeitpunkt Ihr Endgerät. Bei Neuregistrierungen ab v1.7.0 wird kein Entschlüsselungsschlüssel (Escrow) mehr an den Server übermittelt.
+                </p>
+                <p style="margin-top: 0.75rem;">
+                    <strong>3. Technisch notwendige Metadaten auf dem Server:</strong><br>
+                    Für den Cloud-Synchronisationsdienst werden auf Cloudflare D1 technisch notwendige Kontodaten gespeichert: Benutzername, optional hinterlegte E-Mail-Adresse (für Login/Passwort-Reset), kryptografische Hashes (Passwort-Hash, Session-Token-Hash, Reset-Code-Hash), Salt, Zeitstempel sowie die verschlüsselten Nutzdaten.
+                </p>
+                <p style="margin-top: 0.75rem;">
+                    <strong>4. Lokale Speicherung im Browser:</strong><br>
+                    Ohne Anmeldung bleiben alle Daten ausschließlich lokal in Ihrem Browser (<code>localStorage</code>). Auch Ihre Theme-Auswahl wird ausschließlich lokal gespeichert. Es werden keine Tracking-, Analyse- oder Werbe-Cookies eingesetzt.
+                </p>
+            </section>
+
+            <section class="card">
+                <h3>Haftungsausschluss (Disclaimer)</h3>
+                <p>
+                    <strong>Haftung für Inhalte und Funktionen:</strong><br>
                     Die Entwickler dieses Tools übernehmen keinerlei Gewähr für die Aktualität, Korrektheit, Vollständigkeit oder Qualität der bereitgestellten Informationen und Berechnungen. Haftungsansprüche, welche sich auf Schäden materieller oder ideeller Art beziehen, die durch die Nutzung oder Nichtnutzung der dargebotenen Informationen bzw. durch die Nutzung fehlerhafter und unvollständiger Informationen verursacht wurden, sind grundsätzlich ausgeschlossen. Das Tool dient der privaten Haushaltsplanung.
                 </p>
             </section>
         </main>
 
         <footer class="app-footer">
+            <a href="/" class="footer-link">Startseite</a>
+            <a href="/changelog" class="footer-link">Changelog</a>
             <span class="footer-copyright">© 2026 Ausgabenrechner</span>
         </footer>
     </div>
+    <script>
+        (function () {
+            var t = document.documentElement.getAttribute('data-theme') || 'orange';
+            document.body.setAttribute('data-theme', t);
+        })();
+    </script>
 </body>
 </html>

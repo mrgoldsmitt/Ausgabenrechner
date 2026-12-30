@@ -1822,12 +1822,9 @@ if (authDom.forgotPasswordForm) {
 
         try {
             const res = await window.CryptoSync.requestPasswordReset(email);
-            showAuthSuccess(res.message + (res.debug_code ? ` (Test-Code: ${res.debug_code})` : ''));
+            showAuthSuccess(res.message);
             authDom.forgotPasswordForm.style.display = 'none';
             authDom.resetPasswordForm.style.display = 'flex';
-            if (res.debug_code) {
-                authDom.resetCode.value = res.debug_code;
-            }
             authDom.resetNewPassword.focus();
         } catch (err) {
             showAuthError(err.message || "Fehler beim Anfordern des Codes.");

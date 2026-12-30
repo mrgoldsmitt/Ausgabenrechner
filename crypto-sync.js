@@ -154,6 +154,33 @@
             return new TextDecoder().decode(decryptedBuffer);
         },
 
+        // Kurze Texte (z.B. Szenarionamen) im Format ENC:v1:<iv>:<cipher> E2EE-verschlüsseln
+        async encryptField(plainText, key = this.encryptionKey) {
+            if (!plainText || !key) return plainText;
+            const { encrypted_payload, iv } = await this.encrypt(String(plainText), key);
+            return `ENC:v1:${iv}:${encrypted_payload}`;
+        },
+
+        // E2EE-verschlüsselte Felder transparent entschlüsseln (Alt-Klartext bleibt kompatibel)
+        async decryptField(storedValue, key = this.encryptionKey) {
+            if (!storedValue || typeof storedValue !== 'string') return storedValue || '';
+            if (!storedValue.startsWith('ENC:v1:')) {
+                return storedValue;
+            }
+            if (!key) return 'Verschlüsseltes Szenario';
+            try {
+                const rest = storedValue.slice('ENC:v1:'.length);
+                const sep = rest.indexOf(':');
+                if (sep === -1) return storedValue;
+                const iv = rest.slice(0, sep);
+                const cipher = rest.slice(sep + 1);
+                return await this.decrypt(cipher, iv, key);
+            } catch (e) {
+                console.warn('Feld-Entschlüsselung fehlgeschlagen:', e);
+                return 'Verschlüsseltes Szenario';
+            }
+        },
+
         // --- Session Persistence (SessionStorage) ---
         async persistSession(user, key, activeScId = null, token = null) {
             this.currentUser = user;
@@ -306,7 +333,6 @@
                     salt,
                     encryptedVaultKey: wrapped.encrypted_vault_key,
                     vaultKeyIv: wrapped.vault_key_iv,
-                    rawVaultKeyHex,
                     initialData
                 })
             });
@@ -432,12 +458,42 @@
             if (!res.ok) throw new Error("Fehler beim Laden der Szenarien.");
 
             const data = await res.json();
-            this.scenarios = data.scenarios || [];
+            const rawScenarios = data.scenarios || [];
+            const decryptedScenarios = [];
+            const toMigrate = [];
+
+            for (const sc of rawScenarios) {
+                const isEncrypted = typeof sc.name === 'string' && sc.name.startsWith('ENC:v1:');
+                const plainName = isEncrypted
+                    ? await this.decryptField(sc.name)
+                    : (sc.name || 'Standard-Szenario');
+                decryptedScenarios.push({ ...sc, name: plainName });
+                if (!isEncrypted && this.encryptionKey && plainName) {
+                    toMigrate.push({ id: sc.id, name: plainName });
+                }
+            }
+
+            this.scenarios = decryptedScenarios;
             if (data.active_scenario_id) {
                 this.activeScenarioId = data.active_scenario_id;
                 localStorage.setItem('ar_sc_id', this.activeScenarioId);
             }
             this.notifyScenariosChange();
+
+            // Bestehende Klartext-Szenarionamen still im Hintergrund E2EE-verschlüsseln
+            if (toMigrate.length > 0 && this.encryptionKey) {
+                Promise.all(toMigrate.map(async (item) => {
+                    try {
+                        const encName = await this.encryptField(item.name);
+                        await this.apiFetch(`/api/scenarios/${encodeURIComponent(item.id)}/rename`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: encName })
+                        });
+                    } catch (_) {}
+                })).catch(() => {});
+            }
+
             return this.scenarios;
         },
 
@@ -455,13 +511,14 @@
             if (sc.encrypted_payload && sc.iv) {
                 xmlString = await this.decrypt(sc.encrypted_payload, sc.iv);
             }
+            const plainName = await this.decryptField(sc.name);
 
             this.lastSyncTime = sc.updated_at ? new Date(sc.updated_at) : new Date();
             this.notifyStatus('synced');
 
             return {
                 id: sc.id,
-                name: sc.name,
+                name: plainName,
                 xmlString,
                 updated_at: sc.updated_at
             };
@@ -488,9 +545,10 @@
             if (sc.encrypted_payload && sc.iv) {
                 xmlString = await this.decrypt(sc.encrypted_payload, sc.iv);
             }
+            const plainName = await this.decryptField(sc.name);
 
             await this.loadScenarios(); // Liste aktualisieren
-            return { id: sc.id, name: sc.name, xmlString };
+            return { id: sc.id, name: plainName, xmlString };
         },
 
         async createScenario(name, initialXml) {
@@ -500,12 +558,13 @@
             if (initialXml) {
                 encrypted = await this.encrypt(initialXml);
             }
+            const encryptedName = await this.encryptField(name);
 
             const res = await this.apiFetch('/api/scenarios', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    name,
+                    name: encryptedName,
                     encrypted_payload: encrypted.encrypted_payload,
                     iv: encrypted.iv
                 })
@@ -520,14 +579,15 @@
             this.activeScenarioId = data.active_scenario_id;
             localStorage.setItem('ar_sc_id', this.activeScenarioId);
             await this.loadScenarios();
-            return data.scenario;
+            return { ...data.scenario, name };
         },
 
         async renameScenario(scenarioId, newName) {
+            const encryptedName = await this.encryptField(newName);
             const res = await this.apiFetch(`/api/scenarios/${encodeURIComponent(scenarioId)}/rename`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: newName })
+                body: JSON.stringify({ name: encryptedName })
             });
 
             if (!res.ok) {

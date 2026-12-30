@@ -1,0 +1,17 @@
+.git
+.git/**
+.wrangler
+.wrangler/**
+node_modules
+node_modules/**
+functions
+functions/**
+.ai-handoff.md
+.gitignore
+worker.js
+schema.sql
+package.json
+package-lock.json
+wrangler.toml
+wrangler.worker.toml
+README.md

@@ -139,9 +139,30 @@
 </head>
 <body>
     <div class="container">
-        <a href="index.html" class="back-link">← Zurück zum Ausgabenrechner</a>
+        <a href="/" class="back-link">← Zurück zum Ausgabenrechner</a>
         <h1>Changelog</h1>
         <p class="subtitle">Alle Änderungen am Ausgabenrechner im Überblick.</p>
+
+        <div class="version-block">
+            <div class="version-header">
+                <span class="version-tag">Version 1.7.0</span>
+                <span class="version-date">30. Dezember 2026</span>
+            </div>
+
+            <span class="change-category cat-new">Sicherheit &amp; E2EE</span>
+            <ul>
+                <li><strong>E2EE-Verschlüsselung für Szenarionamen:</strong> Alle Szenarionamen werden nun lokal im Browser mit AES-256-GCM (<code>ENC:v1:...</code>) verschlüsselt, bevor sie auf dem Server gespeichert werden. Bestehende Klartext-Namen werden automatisch beim Laden migriert.</li>
+                <li><strong>Echtes Zero-Knowledge für Neuregistrierungen:</strong> Bei neuen Konten wird kein unverschlüsselter <code>rawVaultKeyHex</code> (Escrow-Key) mehr an den Server übertragen.</li>
+                <li><strong>API- &amp; Datenbank-Härtung:</strong> Der öffentliche <code>debug_code</code> wurde aus <code>/api/auth/forgot-password</code> entfernt, Reset-Codes werden kryptografisch sicher generiert und ebenso wie Session-Tokens nur noch als SHA-256-Hash in Cloudflare D1 gespeichert.</li>
+                <li><strong><code>.assetsignore</code> hinzugefügt:</strong> Interne Dateien (<code>.git/</code>, <code>functions/</code>, <code>worker.js</code>, <code>schema.sql</code>, <code>.ai-handoff.md</code> u. a.) werden beim Worker-Deployment nicht mehr öffentlich ausgeliefert.</li>
+            </ul>
+
+            <span class="change-category cat-fixed">Behoben</span>
+            <ul>
+                <li><strong>Impressum &amp; Datenschutz erreichbar:</strong> Verlinkungen auf <code>/impressum</code> und <code>/changelog</code> umgestellt (statt <code>.html</code>-Redirects) sowie den Service Worker korrigiert, sodass Weiterleitungen in der PWA nicht mehr im Nichts landen.</li>
+                <li><strong>Impressum-Seite überarbeitet:</strong> Klare, wahrheitsgemäße Dokumentation der Verschlüsselung und gespeicherten Metadaten inkl. Theme-Unterstützung.</li>
+            </ul>
+        </div>
 
         <div class="version-block">
             <div class="version-header">
