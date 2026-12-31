@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ausgabenrechner</title>
-    <!-- Google Fonts -->
+    <!-- Google Fonts (non-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- html2pdf.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
+    <!-- Chart.js (async, non-blocking) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" async onload="window.__renderChartsIfReady && window.__renderChartsIfReady()"></script>
     <!-- Styles -->
         <!-- PWA & Mobile Web App Meta -->
     <link rel="manifest" href="manifest.webmanifest">
@@ -21,7 +21,7 @@
     <meta name="apple-mobile-web-app-title" content="Ausgabenrechner">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="theme-color" content="#ff8c00">
     <script>
         (function () {
             var metaColors = {
@@ -34,18 +34,29 @@
                 'mrgoldsmitt-light': '#f8f9fa',
                 'mrgoldsmitt-dark': '#000000'
             };
+            var bgColors = {
+                orange: '#fff7f0',
+                light: '#f4f6f9',
+                dark: '#001a42',
+                gray: '#f0f0f0',
+                'dark-gray': '#222222',
+                webuntis: '#f8fafc',
+                'mrgoldsmitt-light': '#f8f9fa',
+                'mrgoldsmitt-dark': '#000000'
+            };
             var t = 'orange';
             try {
                 var saved = localStorage.getItem('ausgabenrechner_theme');
                 if (saved && Object.prototype.hasOwnProperty.call(metaColors, saved)) t = saved;
             } catch (e) {}
             document.documentElement.setAttribute('data-theme', t);
+            document.documentElement.style.backgroundColor = bgColors[t] || '#fff7f0';
             var meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', metaColors[t] || '#ff8c00');
         })();
     </script>
-    <link rel="stylesheet" href="style.css?v=1.9.1">
-    <link rel="stylesheet" href="themes.css?v=1.9.1">
+    <link rel="stylesheet" href="style.css?v=1.9.2">
+    <link rel="stylesheet" href="themes.css?v=1.9.2">
 </head>
 <body>
     <div class="app-container" id="exportContainer">
@@ -165,7 +176,7 @@
                 <div class="sidebar-section sidebar-bottom-links">
                     <a href="/changelog" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Changelog</span>
-                        <span class="version-tag">v1.9.1</span>
+                        <span class="version-tag">v1.9.2</span>
                     </a>
                     <a href="/impressum" target="_blank" class="sidebar-link">
                         <span><svg class="svg-icon svg-icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Impressum & Datenschutz</span>
@@ -332,7 +343,7 @@
 
             <footer class="app-footer">
                 <a href="/changelog" class="footer-link">Changelog</a>
-                <span class="footer-version">v1.9.1</span>
+                <span class="footer-version">v1.9.2</span>
                 <a href="/impressum" class="footer-link">Impressum &amp; Datenschutz</a>
             </footer>
         </main>
@@ -614,7 +625,7 @@
     <!-- Toast Notification -->
     <div id="appToast" class="app-toast"></div>
 
-    <script src="crypto-sync.js?v=1.9.1"></script>
-    <script src="app.js?v=1.9.1"></script>
+    <script src="crypto-sync.js?v=1.9.2"></script>
+    <script src="app.js?v=1.9.2"></script>
 </body>
 </html>

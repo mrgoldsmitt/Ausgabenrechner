@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ausgabenrechner-v1.9.1';
+const APP_VERSION = '1.9.2';
+const CACHE_NAME = `ausgabenrechner-v${APP_VERSION}`;
 
 const PRECACHE_ASSETS = [
     '/',
@@ -6,6 +7,10 @@ const PRECACHE_ASSETS = [
     '/themes.css',
     '/app.js',
     '/crypto-sync.js',
+    `/style.css?v=${APP_VERSION}`,
+    `/themes.css?v=${APP_VERSION}`,
+    `/app.js?v=${APP_VERSION}`,
+    `/crypto-sync.js?v=${APP_VERSION}`,
     '/manifest.webmanifest',
     '/icon.svg',
     '/icon-192.png',
@@ -25,7 +30,6 @@ self.addEventListener('install', (event) => {
                             return cache.put(url, resp);
                         }
                         if (resp && resp.ok) {
-                            // Redirected response in a clean copy without redirected flag
                             return resp.blob().then((body) => {
                                 const cleanResp = new Response(body, {
                                     status: 200,
@@ -62,11 +66,19 @@ function normalizeCacheUrl(url) {
     return clean.pathname + clean.search;
 }
 
-// Fetch: Network-only for /api/, Stale-While-Revalidate for static assets
+// Match exact request first, falling back to ignoreSearch for versioned static assets
+function matchCachedAsset(request) {
+    return caches.match(request).then((exact) => {
+        if (exact) return exact;
+        return caches.match(request, { ignoreSearch: true });
+    });
+}
+
+// Fetch: Network-only for /api/, instant shell (Stale-While-Revalidate) for static assets
 self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
 
-    // Pass all /api/ requests directly to network (no caching for live DB / auth)
+    // Pass all /api/ requests directly to network (live server data & auth, never cached)
     if (url.pathname.startsWith('/api/')) {
         return;
     }
@@ -76,7 +88,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // For HTML navigations to legacy .html paths, let clean URL handle it
+    // HTML navigations: serve cached shell immediately, update in background (offline falls back to cached '/')
     if (event.request.mode === 'navigate') {
         const normalizedPath = normalizeCacheUrl(url);
         event.respondWith(
@@ -97,8 +109,9 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // Static assets (CSS, JS, icons, manifest): instant from cache, revalidate in background
     event.respondWith(
-        caches.match(event.request).then((cachedResponse) => {
+        matchCachedAsset(event.request).then((cachedResponse) => {
             const fetchPromise = fetch(event.request).then((networkResponse) => {
                 if (networkResponse && networkResponse.status === 200 && !networkResponse.redirected) {
                     const responseToCache = networkResponse.clone();

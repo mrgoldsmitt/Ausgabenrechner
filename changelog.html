@@ -145,6 +145,21 @@
 
         <div class="version-block">
             <div class="version-header">
+                <span class="version-tag">Version 1.9.2</span>
+                <span class="version-date">31. Dezember 2026</span>
+            </div>
+
+            <span class="change-category cat-improved">Verbessert</span>
+            <ul>
+                <li><strong>Sofortiger App- &amp; PWA-Start (kein schwarzer Bildschirm mehr):</strong> Ungenutztes, blockierendes <code>html2pdf.bundle.min.js</code> (~900 KB) aus dem <code>&lt;head&gt;</code> entfernt (PDF-Export nutzt bereits natives <code>window.print()</code>). <code>Chart.js</code> lädt jetzt asynchron mit direktem Render-Callback (<code>window.__renderChartsIfReady</code>), Google Fonts (<code>Inter</code>) nicht-blockierend.</li>
+                <li><strong>Theme-konformer Splashscreen:</strong> <code>background_color</code> und <code>theme_color</code> im Manifest sowie im Initial-Meta-Tag von dunklem <code>#0f172a</code> auf das Standard-Theme (<code>#fff7f0</code> / <code>#ff8c00</code>) umgestellt. Das Inline-Theme-Skript setzt die Hintergrundfarbe jetzt sofort vor dem ersten CSS-Laden.</li>
+                <li><strong>Service Worker &amp; Offline-Fallback:</strong> Cache auf <code>ausgabenrechner-v1.9.2</code> aktualisiert, versionierte Assets (<code>?v=1.9.2</code>) direkt vorgecacht und <code>ignoreSearch</code>-Fallback ergänzt. <code>/api/</code> bleibt strikt <code>network-only</code> für Live-Daten.</li>
+                <li><strong>Paralleles Laden der Serverdaten:</strong> <code>loadScenarios()</code> und <code>loadActiveScenario()</code> laufen beim Start jetzt parallel via <code>Promise.allSettled</code>. Der letzte Server-Stand wird lokal in <code>localStorage</code> zwischengespeichert, sodass die App sofort startet und auch offline den letzten Stand anzeigt.</li>
+            </ul>
+        </div>
+
+        <div class="version-block">
+            <div class="version-header">
                 <span class="version-tag">Version 1.9.1</span>
                 <span class="version-date">30. Dezember 2026</span>
             </div>

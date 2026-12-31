@@ -2298,12 +2298,13 @@ loadInitialTileOrder();
 // Initial Render
 render();
 
-// Falls Chart.js asynchron verzögert lädt (z. B. auf mobilen Browsern wie Safari)
-window.addEventListener('load', () => {
+// Falls Chart.js asynchron lädt (z. B. auf mobilen Browsern oder ohne Blockierung des Erst-Renderings)
+window.__renderChartsIfReady = function () {
     if (typeof Chart !== 'undefined' && (!expensesChartInstance || !comparisonChartInstance)) {
         render();
     }
-});
+};
+window.addEventListener('load', window.__renderChartsIfReady);
 
 // --- Authentifizierung & der Cloud Sync Controller ---
 
@@ -3224,20 +3225,35 @@ function updateScenarioSelect(scenarios, activeId) {
     }
 }
 
-// Aktives Szenario in den DOM laden & rendern
+// Aktives Szenario in den DOM laden & rendern (parallel für schnellen Start)
 async function loadActiveScenarioIntoApp() {
-    await window.CryptoSync.loadScenarios();
-    const active = await window.CryptoSync.loadActiveScenario();
-    if (active && active.xmlString) {
-        try {
-            const parsedDoc = parser.parseFromString(active.xmlString, "application/xml");
-            if (parsedDoc.documentElement.nodeName !== "parsererror" && parsedDoc.documentElement.nodeName === "app") {
-                stateDoc = parsedDoc;
-                render();
+    const [scenariosResult, activeResult] = await Promise.allSettled([
+        window.CryptoSync.loadScenarios(),
+        window.CryptoSync.loadActiveScenario()
+    ]);
+
+    if (activeResult.status === 'fulfilled') {
+        const active = activeResult.value;
+        if (active && active.xmlString) {
+            try {
+                const parsedDoc = parser.parseFromString(active.xmlString, "application/xml");
+                if (parsedDoc.documentElement.nodeName !== "parsererror" && parsedDoc.documentElement.nodeName === "app") {
+                    stateDoc = parsedDoc;
+                    // Letzten Server-Stand lokal zwischenspeichern (für sofortigen Start & Offline-Nutzung)
+                    try {
+                        localStorage.setItem('ausgabenrechner_state', active.xmlString);
+                    } catch (_) {}
+                    render();
+                }
+            } catch (pe) {
+                console.error("Fehler beim Parsen des aktiven Szenarios:", pe);
             }
-        } catch (pe) {
-            console.error("Fehler beim Parsen des aktiven Szenarios:", pe);
         }
+    } else if (scenariosResult.status === 'rejected') {
+        // Beide Anfragen fehlgeschlagen (z. B. Offline) -> lokalen Stand behalten
+        throw activeResult.reason;
+    } else {
+        throw activeResult.reason;
     }
 }
 
@@ -3452,10 +3468,17 @@ if (window.CryptoSync) {
         const restoredUser = await window.CryptoSync.restoreSession();
         if (restoredUser) {
             updateAuthUI(restoredUser);
+            if (!navigator.onLine) {
+                window.CryptoSync.notifyStatus('error', 'Offline');
+                return;
+            }
             await loadActiveScenarioIntoApp();
         }
     } catch (err) {
-        console.warn("Sitzung konnte nicht wiederhergestellt werden:", err);
+        console.warn("Sitzung / Server-Daten konnten nicht geladen werden (lokaler Stand bleibt aktiv):", err);
+        if (window.CryptoSync.currentUser) {
+            window.CryptoSync.notifyStatus('error', navigator.onLine ? 'Verbindungsfehler' : 'Offline');
+        }
     }
 })();
 
